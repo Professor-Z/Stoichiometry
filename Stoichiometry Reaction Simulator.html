@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<!--
+  Copyright 2026 Zerubba Levi
+  This simulation is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0).
+
+  License Restrictions Summary:
+  - Attribution: You must give appropriate credit and provide a link to the license.
+  - NonCommercial: You may not use the material for commercial purposes.
+  - ShareAlike: If you remix, transform, or build upon the material, you must distribute your contributions under the same license as the original.
+
+  To view a copy of this license, visit http://creativecommons.org/licenses/by-nc-sa/4.0/
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stoichiometry Reaction Simulator</title>
+<style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; background-color: #0f172a; color: #fff; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 1.4; }
+    button { font-family: inherit; cursor: pointer; border: none; color: inherit; }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+    sub { font-size: 0.72em; line-height: 0; }
+    .glass-panel { background: rgba(30, 41, 59, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); border-radius: 0.75rem; padding: 1rem; }
+
+    /* ───────── Layout ───────── */
+    #app { display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 8px; height: 100vh; min-height: 640px; }
+    #main { flex: 1; min-height: 0; display: flex; --split: 50%; }
+    #left { flex: 0 0 calc(var(--split) - 7px); min-width: 0; display: flex; flex-direction: column; gap: 0.7rem; min-height: 0; padding: 1rem 1.15rem 0.6rem; }
+    #lscroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.7rem; padding: 2px 12px 14px; margin: 0 -12px; scrollbar-width: thin; scrollbar-color: #475569 transparent; scroll-padding: 0.9rem 0 1.2rem; }
+    #gutter { flex: 0 0 14px; cursor: col-resize; display: flex; align-items: center; justify-content: center; touch-action: none; outline: none; }
+    #gutter::before { content: ''; width: 4px; height: 64px; border-radius: 2px; background: #475569; transition: background-color .15s, height .15s; }
+    #gutter:hover::before, #gutter.drag::before, #gutter:focus-visible::before { background: #facc15; height: 96px; }
+    #right { flex: 1 1 0; min-width: 0; display: grid; grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; min-height: 0; }
+    #rxn-panel, #graph-panel { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 0.75rem 0.85rem; }
+    #foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.75rem; }
+    #foot #btn-instr { justify-self: start; } #foot #open-info { justify-self: end; }
+    #score { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 0.9rem; font-size: 0.8rem; color: #cbd5e1; align-items: center; padding: 0.3rem 0.9rem; border-radius: 999px; background: rgba(30,41,59,0.85); border: 1px solid rgba(255,255,255,0.12); }
+    #score b { color: #fff; font-variant-numeric: tabular-nums; }
+    #btn-instr { padding: 0.4rem 0.9rem; border-radius: 0.5rem; background: #4b5563; color: #e5e7eb; border: 1px solid #9ca3af; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+    #btn-instr:hover { background: #6b7280; color: #fff; }
+    #open-info { padding: 0.4rem 0.9rem; border-radius: 0.5rem; background: rgba(30,41,59,0.85); border: 1px solid #6b7280; color: #d1d5db; font-size: 0.76rem; font-weight: 600; }
+    #open-info:hover { background: #374151; color: #fff; }
+    @media (max-width: 920px) {
+        html, body { height: auto; }
+        #app { height: auto; }
+        #main { flex-direction: column; gap: 12px; }
+        #left { flex: none; } #lscroll { overflow: visible; }
+        #gutter { display: none; }
+        #right { display: flex; flex-direction: column; flex: none; }
+        #left .sec-h { flex-wrap: wrap; } #left .sec-h .sum { flex-basis: 100%; order: 5; white-space: normal; padding-left: 1.75rem; } #left .sec.open > .sec-h .sum { display: none; }
+        #rxn-panel { height: 640px; }
+        #graph-panel { height: 400px; }
+        #foot { grid-template-columns: 1fr 1fr; } #score { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+    }
+
+    /* ───────── The "next step": a bar that says it, and one glowing target ───────── */
+    @keyframes pulse-y { 0%, 100% { outline-color: rgba(250,204,21,0.55); box-shadow: 0 0 4px rgba(250,204,21,0.2); } 50% { outline-color: #facc15; box-shadow: 0 0 12px 3px rgba(250,204,21,0.7); } }
+    @keyframes pulse-play { 0% { box-shadow: 0 0 14px 4px rgba(253,224,71,0.95), 0 0 0 0 rgba(253,224,71,0.75); } 70% { box-shadow: 0 0 34px 12px rgba(253,224,71,0.9), 0 0 0 26px rgba(253,224,71,0); } 100% { box-shadow: 0 0 14px 4px rgba(253,224,71,0.95), 0 0 0 0 rgba(253,224,71,0); } }
+    .guide { outline: 2px solid #facc15; outline-offset: 3px; border-radius: 0.6rem; animation: pulse-y 1.5s ease-in-out infinite; }
+    .q-card.guide { outline-offset: 0; }
+    #btn-play.guide, .run-btn.guide { outline: 3px solid #fde047; outline-offset: 3px; background: #facc15; color: #1c1917; animation: pulse-play 1.4s ease-out infinite; }
+    #btn-play.guide { border-radius: 50%; } #btn-play.guide:hover:not(:disabled), .run-btn.guide:hover { background: #fde047; }
+    @media (prefers-reduced-motion: reduce) { .guide, #btn-play.guide, .run-btn.guide, .cont.guide, #btn-cont1.guide, #btn-cont2.guide { animation: none; box-shadow: 0 0 14px 3px rgba(250,204,21,0.7); } .sec-body, .grp-body { transition: none !important; } .enter, .pop, .fade { animation: none !important; } }
+    #next-bar { flex-shrink: 0; width: 100%; text-align: left; display: flex; gap: 0.6rem; align-items: baseline; padding: 0.5rem 0.75rem; border-radius: 0.55rem; background: #3a2a05; border: 2px solid #facc15; color: #fef9c3; font-size: 0.86rem; font-weight: 600; line-height: 1.35; box-shadow: 0 4px 10px rgba(0,0,0,0.45); }
+    #next-bar b { color: #fff; }
+    #next-bar .nb-l { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; color: #facc15; white-space: nowrap; }
+    #next-bar.playable { cursor: pointer; } #next-bar.playable:hover { background: #4d3806; }
+
+    /* ───────── Sections that fold away ───────── */
+    .sec { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 0.45rem; flex-shrink: 0; }
+    .sec-h { width: 100%; display: flex; align-items: center; gap: 0.5rem; background: none; text-align: left; padding: 0.25rem 0; color: #9ca3af; }
+    .sec-h .st-t { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; white-space: nowrap; }
+    .sec.open > .sec-h { color: #f1f5f9; cursor: default; }
+    .sec.lockd > .sec-h { opacity: 0.5; cursor: not-allowed; }
+    .sec-h .sum { flex: 1; min-width: 0; font-size: 0.76rem; font-weight: 500; color: #cbd5e1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .4s; }
+    .sec-h .sum.wrap { white-space: normal; line-height: 1.35; } .sec-h .sum b { color: #fff; font-weight: 700; }
+    .sec.open > .sec-h .sum { opacity: 0; }
+    .sec-h .chev { margin-left: auto; font-size: 0.7rem; font-weight: 700; color: #93c5fd; text-decoration: underline; white-space: nowrap; }
+    .sec.lockd .chev { text-decoration: none; }
+    .sec-body, .grp-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.8s ease; }
+    .sec.open > .sec-body, .grp.open > .grp-body { grid-template-rows: 1fr; }
+    .sec-in { overflow: hidden; min-height: 0; padding: 0 10px; margin: 0 -10px; }
+    .sec-pad { padding: 0.65rem 0 1.1rem; display: flex; flex-direction: column; gap: 0.65rem; }
+    .lt { color: #60a5fa; font-weight: 800; margin-right: 0.15rem; }
+    .pick { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.45rem 0.55rem; border-radius: 0.55rem; }
+    .pick label { font-size: 0.84rem; font-weight: 700; color: #e5e7eb; }
+    .pick select:disabled, .seg button:disabled { opacity: 0.4; cursor: not-allowed; }
+    #seg-unit { flex-wrap: wrap; }
+    #amounts { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.3rem; border-radius: 0.6rem; }
+
+    /* ───────── Section 3: lettered groups, each with numbered steps ───────── */
+    #questions { display: flex; flex-direction: column; gap: 0.5rem; }
+    .grp { border: 1.5px solid rgba(255,255,255,0.12); border-radius: 0.65rem; background: rgba(15,23,42,0.4); transition: border-color .5s, opacity .5s; }
+    .grp.cur { border-color: rgba(96,165,250,0.7); }
+    .grp.done { border-color: rgba(34,197,94,0.45); }
+    .grp.locked { opacity: 0.55; }
+    .grp-h { width: 100%; display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: none; text-align: left; font-size: 0.86rem; font-weight: 700; color: #e5e7eb; }
+    .grp.locked .grp-h, .grp.cur .grp-h { cursor: default; }
+    .grp-h .gs { flex: 1; min-width: 0; text-align: right; font-size: 0.78rem; font-weight: 600; color: #bbf7d0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .grp-h .mk { color: #86efac; font-weight: 800; }
+    .grp-in { overflow: hidden; min-height: 0; }
+    .grp-pad { padding: 0.25rem 0.8rem 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .grp-pad:empty { padding: 0; }
+    .mini { display: flex; align-items: baseline; gap: 0.45rem; font-size: 0.8rem; color: #94a3b8; padding: 0.3rem 0.6rem; border-radius: 0.45rem; background: rgba(15,23,42,0.5); border: 1px solid rgba(255,255,255,0.07); }
+    .mini.done { color: #cbd5e1; } .mini.done b { color: #fff; font-weight: 700; }
+    .mini .mk { margin-left: auto; padding-left: 0.4rem; color: #86efac; font-weight: 800; }
+    .rn { color: #93c5fd; font-weight: 800; min-width: 1.2rem; flex-shrink: 0; }
+    .help-row { margin-top: 0.15rem; padding-top: 0.5rem; border-top: 1px dashed rgba(255,255,255,0.14); }
+    .worked { padding: 0.6rem 0.7rem; border-radius: 0.55rem; background: rgba(15,23,42,0.75); border: 1.5px solid #facc15; display: flex; flex-direction: column; gap: 0.5rem; }
+    .worked .step-b + .step-b { margin-top: 0.5rem; }
+    .run-btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.2rem; border-radius: 999px; background: #2563eb; color: #fff; font-size: 0.86rem; font-weight: 800; letter-spacing: 0.06em; }
+    .run-btn svg { width: 1rem; height: 1rem; fill: currentColor; }
+    @keyframes enter { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+    @keyframes pop { 0% { opacity: 0; transform: scale(0.6); background: rgba(250,204,21,0.5); } 60% { opacity: 1; transform: scale(1.06); background: rgba(250,204,21,0.3); } 100% { transform: none; background: transparent; } }
+    @keyframes fade { from { opacity: 0.2; } to { opacity: 1; } }
+    .enter { animation: enter 0.7s ease both; }
+    .fade { animation: fade 0.5s ease both; }
+    .tile { transition: opacity .4s, border-color .15s, background-color .15s; }
+    .ph { font-size: 0.95rem; font-weight: 600; color: #94a3b8; }
+    .remind { display: flex; gap: 0.55rem; align-items: baseline; font-size: 0.8rem; line-height: 1.45; padding: 0.4rem 0.6rem; border-radius: 0.45rem; background: rgba(30,58,138,0.32); border: 1px solid #3b82f6; color: #dbeafe; }
+    .remind b { color: #fff; } .remind .lbl { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; color: #93c5fd; white-space: nowrap; }
+    #seg-unit button { background: color-mix(in srgb, var(--lv) 16%, #1e293b); color: var(--lvt); border-bottom: 3px solid var(--lv); }
+    #seg-unit button:hover:not(:disabled) { background: color-mix(in srgb, var(--lv) 32%, #1e293b); }
+    #seg-unit button.on { background: var(--lv); color: var(--lvc); }
+    #seg-unit button[data-v="mol"] { --lv: #22c55e; --lvt: #86efac; --lvc: #052e16; }
+    #seg-unit button[data-v="g"] { --lv: #facc15; --lvt: #fde047; --lvc: #1c1917; }
+    #seg-unit button[data-v="vol"] { --lv: #f97316; --lvt: #fdba74; --lvc: #1c1917; }
+    #seg-unit button[data-v="sol"] { --lv: #ef4444; --lvt: #fca5a5; --lvc: #fff; }
+    @keyframes pulse-cont { 0% { box-shadow: 0 0 12px 4px rgba(253,224,71,0.95), 0 0 0 0 rgba(253,224,71,0.8); } 70% { box-shadow: 0 0 26px 10px rgba(253,224,71,0.9), 0 0 0 18px rgba(253,224,71,0); } 100% { box-shadow: 0 0 12px 4px rgba(253,224,71,0.95), 0 0 0 0 rgba(253,224,71,0); } }
+    .cont, #btn-cont1, #btn-cont2 { margin: 0.5rem 0.4rem 0.7rem 0.6rem; font-size: 0.8rem; padding: 0.5rem 0.95rem; }
+    .cont.guide, #btn-cont1.guide, #btn-cont2.guide { background: #facc15; color: #1c1917; outline: 3px solid #fde047; outline-offset: 2px; animation: pulse-cont 1.3s ease-out infinite; }
+    .cont.guide:hover, #btn-cont1.guide:hover, #btn-cont2.guide:hover { background: #fde047 !important; }
+    #title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; flex-shrink: 0; }
+    #btn-restart { flex-shrink: 0; border: 1px solid #9ca3af; }
+    .fb.step { background: rgba(6,78,59,0.35); color: #d1fae5; border: 1.5px solid #22c55e; box-shadow: 0 0 10px rgba(34,197,94,0.25); }
+    .fb.step .lbl { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.12em; color: #4ade80; margin-bottom: 0.15rem; }
+    .fb.step b { color: #fff; }
+    .ask { color: #4ade80; font-weight: 800; }
+    .tray { flex-direction: column; gap: 0.35rem; }
+    .tray-g { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+    .tl { font-size: 0.72rem; font-weight: 800; min-width: 3.4rem; color: #9ca3af; }
+    .mini.setup { flex-direction: column; align-items: stretch; gap: 0.3rem; color: #e5e7eb; border-color: rgba(34,197,94,0.4); }
+    .ms-h { display: flex; gap: 0.45rem; align-items: baseline; }
+
+    /* ───────── Left panel ───────── */
+    .t1 { font-size: 1.15rem; font-weight: 700; line-height: 1.2; color: #60a5fa; }
+    .t2 { font-size: 0.75rem; font-weight: 600; color: #9ca3af; margin-top: 2px; }
+    .num { display: inline-flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #2563eb; color: #fff; font-size: 0.7rem; font-weight: 800; letter-spacing: 0; flex-shrink: 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+    select { width: 100%; background: #1e293b; color: #fff; font-family: inherit; font-size: 0.8rem; font-weight: 600; border-radius: 0.3rem; border: 1px solid #4b5563; padding: 0.35rem 0.4rem; cursor: pointer; outline: none; }
+    select:focus { border-color: #60a5fa; }
+    select option, select optgroup { background: #1e293b; color: #fff; }
+    .cp-btn { padding: 0.4rem 0.7rem; border-radius: 0.375rem; font-size: 0.72rem; line-height: 1rem; font-weight: 700; white-space: nowrap; transition: background-color .15s, color .15s; box-shadow: 0 1px 3px rgba(0,0,0,.4); color: #fff; background: transparent; }
+    .b-blue { background: #2563eb; } .b-blue:hover:not(:disabled) { background: #3b82f6; }
+    .b-gray { background: #374151; } .b-gray:hover:not(:disabled) { background: #4b5563; }
+    .o-yellow { border: 1px solid #facc15; color: #fde047; } .o-yellow:hover:not(:disabled), .o-yellow.on { background: #ca8a04; color: #fff; }
+    .o-emerald { border: 1px solid #10b981; color: #6ee7b7; } .o-emerald:hover:not(:disabled), .o-emerald.on { background: #059669; color: #fff; }
+    .o-purple { border: 1px solid #a855f7; color: #d8b4fe; } .o-purple:hover:not(:disabled), .o-purple.on { background: #9333ea; color: #fff; }
+    .o-pink { border: 1px solid #f472b6; color: #f9a8d4; } .o-pink:hover:not(:disabled), .o-pink.on { background: #db2777; color: #fff; }
+    .seg { display: inline-flex; border-radius: 0.375rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+    .seg button { padding: 0.4rem 0.65rem; font-size: 0.7rem; font-weight: 700; background: #374151; color: #d1d5db; white-space: nowrap; transition: background-color .15s; }
+    .seg button + button { border-left: 1px solid #1f2937; }
+    .seg button:hover { background: #4b5563; }
+    .seg button.on { background: #2563eb; color: #fff; }
+    .seg.small button { padding: 0.2rem 0.5rem; font-size: 0.65rem; }
+    .mode-note { font-size: 0.72rem; color: #9ca3af; }
+
+    .dot { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 50%; border: 2px solid #05070d; flex-shrink: 0; vertical-align: -0.12rem;
+           background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--c) 45%, #fff), var(--c) 58%, color-mix(in srgb, var(--c) 72%, #000)); }
+    .amt-row { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0.6rem; border-radius: 0.5rem; background: rgba(15,23,42,0.55); border: 1px solid rgba(255,255,255,0.08); }
+    .amt-name { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; font-size: 0.9rem; }
+    .amt-name .nm { font-weight: 500; font-size: 0.75rem; color: #9ca3af; }
+    .amt-ctl { display: flex; align-items: center; gap: 0.55rem; }
+    .amt-ctl .u { font-size: 0.78rem; font-weight: 700; color: #cbd5e1; width: 1.9rem; }
+    .num-in { background: #1e293b; border: 1px solid #4b5563; border-radius: 0.3rem; color: #fff; font-family: inherit; font-size: 0.82rem; font-weight: 700; padding: 0.22rem 0.35rem; width: 4.8rem; text-align: right; outline: none; font-variant-numeric: tabular-nums; }
+    .num-in:focus { border-color: #60a5fa; }
+    .num-in:disabled { opacity: 0.75; }
+    input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 18px; background: transparent; margin: 0; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: var(--c, #3b82f6); border: 2px solid #05070d; cursor: pointer; margin-top: -6px; box-shadow: 0 0 8px color-mix(in srgb, var(--c, #3b82f6) 80%, transparent); }
+    input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #4b5563; border-radius: 2px; }
+    input[type=range]::-moz-range-thumb { height: 13px; width: 13px; border-radius: 50%; background: var(--c, #3b82f6); border: 2px solid #05070d; cursor: pointer; }
+    input[type=range]::-moz-range-track { height: 4px; background: #4b5563; border-radius: 2px; }
+
+    /* ───────── Questions ───────── */
+    .q-card { padding: 0.6rem 0.7rem; border-radius: 0.6rem; background: rgba(15,23,42,0.55); border: 1.5px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 0.5rem; }
+    .q-card.right { border-color: #22c55e; box-shadow: 0 0 12px rgba(34,197,94,0.3); }
+    .q-card.warn { border-color: #ff3b3b; box-shadow: 0 0 12px rgba(255,59,59,0.3); }
+    .q-card.shown { border-color: #facc15; }
+    .q-card.dim { opacity: 0.6; }
+    .q-card { scroll-margin: 0.9rem 0 1rem; }
+    .q-card.mini { flex-direction: row; align-items: center; gap: 0.5rem; padding: 0.4rem 0.7rem; font-size: 0.8rem; color: #cbd5e1; }
+    .q-card.mini .mk { margin-left: auto; font-weight: 800; color: #86efac; padding-left: 0.4rem; }
+    .q-card.mini.tap { cursor: pointer; } .q-card.mini.tap:hover { border-color: #93c5fd; }
+    .ok { color: #4ade80; font-weight: 800; } .no { color: #f87171; font-weight: 800; }
+    .cp-lab { font-size: 0.8rem; color: #e5e7eb; flex: 1 1 8rem; }
+    .bal-eq { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.45rem; font-size: 1rem; font-weight: 700; }
+    .bal-eq .op { color: #94a3b8; }
+    .bal-t { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+    .coef-in { width: 2.3rem; text-align: center; background: #1e293b; border: 1.5px solid #facc15; border-radius: 0.3rem; color: #fff; font-family: inherit; font-size: 0.95rem; font-weight: 800; padding: 0.2rem 0; outline: none; }
+    .coef-in:focus { box-shadow: 0 0 8px rgba(250,204,21,0.6); }
+    table.atoms { border-collapse: collapse; width: 100%; font-size: 0.78rem; text-align: center; font-variant-numeric: tabular-nums; }
+    table.atoms th { color: #9ca3af; font-weight: 600; font-size: 0.68rem; padding: 0.15rem; }
+    table.atoms td { padding: 0.15rem; border-top: 1px solid rgba(255,255,255,0.08); }
+    .tray { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .tile { background: #1e293b; border: 1.5px solid #64748b; border-radius: 0.45rem; padding: 0.3rem 0.5rem; font-size: 0.74rem; font-weight: 600; color: #e5e7eb; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tile.fr { display: inline-flex; flex-direction: column; text-align: center; padding: 0.2rem 0.45rem; }
+    .tile.fr > span:first-child { border-bottom: 1.5px solid #cbd5e1; padding-bottom: 0.12rem; margin-bottom: 0.12rem; }
+    .tile:hover:not(:disabled) { border-color: #facc15; background: #334155; }
+    .tile:disabled { opacity: 0.25; }
+    .amt-row.info { gap: 0.35rem; }
+    .amt-x { font-size: 0.78rem; color: #9ca3af; display: flex; gap: 0.3rem 0.6rem; flex-wrap: wrap; align-items: center; }
+    .fact { font-size: 0.76rem; color: #cbd5e1; } .fact b { color: #fde047; }
+    .amt-name select { width: auto; padding: 0.1rem 0.25rem; font-size: 0.8rem; }
+    .amt-ctl { flex-wrap: wrap; } .amt-ctl input[type=range] { min-width: 6rem; }
+    .num-in.conc { width: 4.7rem; }
+    #equation .coef.q { color: #fde047; }
+    .q-title { font-size: 0.86rem; font-weight: 600; color: #e5e7eb; display: flex; gap: 0.45rem; align-items: flex-start; }
+    .q-title b { color: #fff; }
+    .q-title select { width: auto; display: inline-block; padding: 0.1rem 0.25rem; font-size: 0.82rem; }
+    .q-opts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .opt { padding: 0.35rem 0.7rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700; background: #1e293b; border: 1.5px solid #4b5563; color: #e5e7eb; display: inline-flex; align-items: center; gap: 0.35rem; }
+    .opt:hover:not(:disabled) { border-color: #93c5fd; }
+    .opt.sel { border-color: #60a5fa; background: #1d4ed8; color: #fff; }
+    .opt.ans { border-color: #22c55e; background: #166534; color: #fff; opacity: 1 !important; }
+    .q-in { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+    .q-in .num-in { width: 6rem; font-size: 0.9rem; padding: 0.3rem 0.4rem; }
+    .q-in .u { font-weight: 700; color: #cbd5e1; font-size: 0.85rem; }
+    .sf { font-size: 0.7rem; color: #9ca3af; }
+    .fb { font-size: 0.8rem; font-weight: 600; line-height: 1.4; padding: 0.45rem 0.6rem; border-radius: 0.45rem; }
+    .fb.right { background: rgba(22,101,52,0.45); color: #bbf7d0; border: 1px solid #22c55e; }
+    .fb.warn { background: rgba(127,29,29,0.45); color: #fecaca; border: 1px solid #ff3b3b; }
+    .fb.info { background: rgba(113,63,18,0.4); color: #fef9c3; border: 1px solid #facc15; }
+    .given { font-size: 0.86rem; padding: 0.45rem 0.6rem; border-radius: 0.45rem; background: rgba(6,95,70,0.4); border: 1px solid #10b981; color: #d1fae5; }
+    .given b { color: #fff; font-size: 0.95rem; }
+    .lock { display: flex; align-items: center; gap: 0.45rem; font-size: 0.74rem; color: #9ca3af; cursor: pointer; user-select: none; }
+    .lock input { accent-color: #3b82f6; width: 0.95rem; height: 0.95rem; }
+    #hints { display: flex; flex-direction: column; gap: 0.35rem; }
+    #hints:empty { display: none; }
+    .hint { font-size: 0.8rem; line-height: 1.45; color: #fef9c3; padding: 0.45rem 0.6rem; border-radius: 0.45rem; background: rgba(113,63,18,0.35); border: 1px solid rgba(250,204,21,0.6); }
+    .mm-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .mm-table td { padding: 0.15rem 0.3rem; }
+    .mm-table td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* ───────── Guided solution ───────── */
+    #solution:empty { display: none; }
+    #solution { padding: 0.65rem 0.7rem; border-radius: 0.6rem; background: rgba(15,23,42,0.7); border: 1.5px solid #facc15; box-shadow: 0 0 14px rgba(250,204,21,0.25); display: flex; flex-direction: column; gap: 0.6rem; }
+    .sol-h { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; color: #fde047; display: flex; justify-content: space-between; align-items: center; }
+    .step-h { font-size: 0.8rem; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.35rem; }
+    .step-h .num { background: #ca8a04; }
+    .step-b { font-size: 0.8rem; color: #e5e7eb; line-height: 1.5; }
+    .think { font-size: 0.82rem; line-height: 1.45; color: #fef9c3; padding: 0.5rem 0.6rem; border-radius: 0.45rem; background: rgba(113,63,18,0.35); border: 1px dashed rgba(250,204,21,0.7); }
+    .think .lbl { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.12em; color: #fde047; margin-bottom: 0.2rem; }
+    .da-wrap { overflow-x: auto; padding-bottom: 2px; }
+    .da { display: inline-flex; flex-wrap: nowrap; row-gap: 0.55rem; font-size: 0.78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .da.wrap { display: flex; flex-wrap: wrap; }
+    .fac { display: flex; flex-direction: column; text-align: center; }
+    .fac > .top, .fac > .bot { padding: 0.28rem 0.5rem; min-height: 1.8rem; }
+    .fac > .top { border-bottom: 1.5px solid #cbd5e1; }
+    .fac + .fac > .top, .fac + .fac > .bot { border-left: 1.5px solid #cbd5e1; }
+    .fac > .cap { font-size: 0.62rem; color: #9ca3af; padding: 0.22rem 0.3rem 0; white-space: normal; max-width: 7.5rem; line-height: 1.2; align-self: center; }
+    .fac > .slot { border: 1.5px dashed #64748b !important; min-width: 4.6rem; cursor: pointer; }
+    .fac > .slot.act { border-color: #22c55e !important; background: rgba(34,197,94,0.14); box-shadow: inset 0 0 8px rgba(34,197,94,0.4); }
+    .fac > .slot.bad { border-color: #f87171 !important; background: rgba(248,113,113,0.2); }
+    .fac > .pop { animation: pop 0.6s ease both; }
+    .da-res { font-size: 0.9rem; margin: 0.3rem 0 0.2rem; }
+    .da-res > b { color: #fff; background: rgba(250,204,21,0.22); padding: 0.1rem 0.35rem; border-radius: 0.25rem; }
+    .x { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+    .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-bottom: 0.4rem; }
+    .cmp div { padding: 0.35rem 0.5rem; border-radius: 0.4rem; background: #1e293b; border: 1.5px solid #4b5563; text-align: center; }
+    .cmp small { display: block; color: #9ca3af; font-size: 0.66rem; }
+    .cmp b { font-size: 0.9rem; }
+    .frac { display: inline-flex; flex-direction: column; text-align: center; vertical-align: middle; margin: 0 0.2rem; }
+    .frac > span:first-child { border-bottom: 1.5px solid #cbd5e1; padding: 0 0.35rem 0.1rem; }
+    .frac > span:last-child { padding: 0.1rem 0.35rem 0; }
+    .ans-hl { color: #fff; background: rgba(250,204,21,0.22); padding: 0.1rem 0.3rem; border-radius: 0.25rem; font-weight: 700; }
+    .link-btn { background: none; color: #93c5fd; font-size: 0.72rem; font-weight: 700; text-decoration: underline; padding: 0; }
+    /* ───────── Reaction window ───────── */
+    #eq-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .badge { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; color: #93c5fd; border: 1px solid #3b82f6; border-radius: 999px; padding: 0.15rem 0.6rem; white-space: nowrap; text-transform: uppercase; }
+    #equation { font-size: 1.3rem; font-weight: 700; display: flex; align-items: center; flex-wrap: wrap; gap: 0.15rem 0.45rem; flex: 1; justify-content: center; }
+    #equation .coef { color: #fff; }
+    #equation .sp { display: inline-flex; align-items: baseline; gap: 0.3rem; white-space: nowrap; }
+    #equation .st { font-size: 0.6em; font-weight: 600; color: #94a3b8; margin-left: -0.15rem; }
+    #equation .op { color: #94a3b8; font-weight: 600; }
+    #legend { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; align-items: center; margin: 0.45rem 0 0.5rem; }
+    .lg { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.55rem 0.2rem 0.4rem; border-radius: 999px; background: rgba(15,23,42,0.6); border: 1px solid rgba(255,255,255,0.1); font-size: 0.76rem; white-space: nowrap; }
+    .lg b { font-weight: 700; }
+    .lg .nm { color: #9ca3af; }
+    .lg .role { font-size: 9px; font-weight: 800; letter-spacing: 0.1em; color: #64748b; }
+    .lg .val { font-weight: 700; font-variant-numeric: tabular-nums; color: #fff; min-width: 4.2rem; text-align: right; }
+    #scale-note { margin-left: auto; font-size: 0.72rem; font-weight: 600; color: #cbd5e1; white-space: nowrap; }
+    #pv-wrap { position: relative; flex: 1; min-height: 0; border-radius: 0.6rem; background: #0a1020; border: 1px solid rgba(255,255,255,0.14); overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,0.6); }
+    #pv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #pv-status { position: absolute; left: 10px; top: 10px; font-size: 0.74rem; font-weight: 700; padding: 0.3rem 0.65rem; border-radius: 0.5rem; background: rgba(30,41,59,0.92); border: 1.5px solid #64748b; color: #e5e7eb; pointer-events: none; max-width: calc(100% - 20px); }
+    #pv-status.lockd { border-color: #facc15; color: #fef9c3; box-shadow: 0 0 14px rgba(250,204,21,0.45); }
+    #pv-status.go { border-color: #3b82f6; color: #bfdbfe; }
+    #pv-status.done { border-color: #22c55e; color: #bbf7d0; box-shadow: 0 0 14px rgba(34,197,94,0.4); }
+    #pv-caption { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); font-size: 0.84rem; font-weight: 600; line-height: 1.4; text-align: center; padding: 0.5rem 0.9rem; border-radius: 0.6rem; background: rgba(30,41,59,0.95); border: 1.5px solid #facc15; color: #fef9c3; box-shadow: 0 0 16px rgba(250,204,21,0.45); opacity: 0; visibility: hidden; transition: opacity .3s; pointer-events: none; }
+    #pv-caption.on { opacity: 1; visibility: visible; }
+    #pv-caption b { color: #fff; }
+    #pv-controls { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.6rem; flex-wrap: wrap; }
+    .pill-btn { padding: 0.4rem 0.75rem; background: #374151; border-radius: 0.3rem; font-size: 0.75rem; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: background-color .15s; }
+    .pill-btn:hover:not(:disabled) { background: #4b5563; }
+    #btn-play { width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: 50%; background: #2563eb; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,.4); transition: background-color .15s, box-shadow .2s; }
+    #btn-play:hover:not(:disabled) { background: #3b82f6; }
+    #btn-play svg { width: 1rem; height: 1rem; fill: currentColor; }
+    #progress { flex: 1; min-width: 60px; height: 4px; background: #4b5563; border-radius: 2px; position: relative; }
+    #progress-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #3b82f6; border-radius: 2px; }
+    #progress-knob { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; left: 0; border-radius: 50%; background: #3b82f6; }
+
+    /* ───────── Graph ───────── */
+    #g-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.35rem; }
+    .g-title { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; color: #6ee7b7; }
+    .g-btns { margin-left: auto; display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    #g-wrap { position: relative; flex: 1; min-height: 0; }
+    #gc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+    #g-tip { position: absolute; pointer-events: none; z-index: 5; font-size: 0.72rem; line-height: 1.5; padding: 0.4rem 0.6rem; border-radius: 0.45rem; background: rgba(15,23,42,0.96); border: 1px solid #64748b; box-shadow: 0 6px 18px rgba(0,0,0,.5); display: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #g-tip .tt { color: #9ca3af; font-weight: 700; }
+    #g-tip .tr { display: flex; align-items: center; gap: 0.35rem; }
+    #g-tip .tr span:last-child { margin-left: auto; padding-left: 0.8rem; font-weight: 700; }
+    #g-tip .dot { width: 0.65rem; height: 0.65rem; border-width: 1.5px; }
+
+    /* ───────── Modals ───────── */
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; display: none; justify-content: center; align-items: center; padding: 1rem; }
+    .modal.open { display: flex; }
+    .modal-card { background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 0.75rem; max-width: 34rem; width: 100%; max-height: 92vh; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,.6); display: flex; flex-direction: column; }
+    .modal-head { background: #1e293b; padding: 0.9rem 1.25rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; font-weight: 700; }
+    .modal-head button { background: none; color: #9ca3af; font-size: 1.4rem; font-weight: 700; line-height: 1; }
+    .modal-head button:hover { color: #fff; }
+    .modal-body { padding: 1.25rem 1.4rem; font-size: 0.85rem; line-height: 1.6; overflow-y: auto; color: #e5e7eb; }
+    .modal-body p { margin: 0 0 0.7rem; }
+    .modal-body b, .modal-body strong { color: #fff; }
+    .modal-body .box { background: rgba(30,41,59,0.6); padding: 0.7rem 0.8rem; border-radius: 0.5rem; border: 1px solid #334155; font-size: 0.78rem; margin-bottom: 0.8rem; }
+    .modal-body a { color: #60a5fa; font-weight: 600; }
+    .modal-body ol { margin: 0 0 0.7rem; padding-left: 1.2rem; }
+    .modal-body li { margin-bottom: 0.4rem; }
+    .modal-foot { background: #1e293b; padding: 0.7rem 1.25rem; border-top: 1px solid #334155; display: flex; justify-content: flex-end; }
+    .modal-foot button { background: #2563eb; color: #fff; padding: 0.5rem 1rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    .modal-foot button:hover { background: #3b82f6; }
+    .keycap { display: inline-flex; align-items: center; justify-content: center; min-width: 1.7rem; height: 1.5rem; padding: 0 0.4rem; border-radius: 0.35rem; background: #1f2937; border: 1px solid #94a3b8; border-bottom-width: 3px; color: #fff; font-size: 0.72rem; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div id="app">
+<div id="main">
+    <!-- ═════════ LEFT: the guided steps ═════════ -->
+    <aside id="left" class="glass-panel">
+        <div id="title-row">
+            <div>
+                <div class="t1">Stoichiometry Reaction Simulator</div>
+                <div class="t2">Limiting reagent · theoretical yield · percent yield</div>
+            </div>
+            <button id="btn-restart" class="cp-btn b-gray" type="button" title="Clear this problem and go back to the first step">↺ START OVER</button>
+        </div>
+        <button id="next-bar" type="button" title="Jump to the highlighted step"><span class="nb-l">NEXT STEP</span><span id="next-text"></span></button>
+
+        <div id="lscroll">
+        <section class="sec open" id="sec1">
+            <button class="sec-h" data-sec="1" type="button"><span class="num">1</span><span class="st-t">CHOOSE A PROBLEM</span><span class="sum" id="sum1"></span><span class="chev"></span></button>
+            <div class="sec-body"><div class="sec-in"><div class="sec-pad">
+                <div class="pick" id="pk-type"><label for="type-select"><span class="lt">A.</span> Problem type</label><select id="type-select"></select></div>
+                <div class="pick" id="pk-rxn"><label for="rxn-select"><span class="lt">B.</span> Reaction <span class="sf">(you will balance it yourself)</span></label><select id="rxn-select"></select></div>
+                <div class="pick" id="pk-level"><label><span class="lt">C.</span> Level of difficulty <span class="sf">(how the amounts are given)</span></label>
+                    <div class="seg" id="seg-unit" role="group" aria-label="Level of difficulty">
+                        <button data-v="mol">Level 1: MOLES</button><button data-v="g">Level 2: GRAMS</button><button data-v="vol">Level 3: VOLUME &amp; DENSITY</button><button data-v="sol">Level 4, Advanced: MOLARITY</button>
+                    </div>
+                    <div class="mode-note" id="mode-note"></div>
+                </div>
+                <div class="row">
+                    <button id="btn-rand-all" class="cp-btn o-purple" title="Let the simulation pick a reaction (and anything else you have not chosen yet)">🎲 SELECT RANDOM PROBLEM</button>
+                    <button id="btn-cont1" class="cp-btn b-blue">CONTINUE →</button>
+                </div>
+            </div></div></div>
+        </section>
+
+        <section class="sec" id="sec2">
+            <button class="sec-h" data-sec="2" type="button"><span class="num">2</span><span class="st-t" id="amt-h">SET THE STARTING AMOUNTS</span><span class="sum wrap" id="sum2"></span><span class="chev"></span></button>
+            <div class="sec-body"><div class="sec-in"><div class="sec-pad">
+                <div id="amounts"></div>
+                <div class="row">
+                    <button id="btn-rand-amt" class="cp-btn o-purple" title="Keep this reaction and pick new amounts">🎲 GENERATE RANDOM AMOUNTS</button>
+                    <button id="btn-cont2" class="cp-btn b-blue">CONTINUE →</button>
+                </div>
+            </div></div></div>
+        </section>
+
+        <section class="sec" id="sec3">
+            <button class="sec-h" data-sec="3" type="button"><span class="num">3</span><span class="st-t">SOLVE THE PROBLEM</span><span class="sum"></span><span class="chev"></span></button>
+            <div class="sec-body"><div class="sec-in"><div class="sec-pad">
+                <div id="questions"></div>
+            </div></div></div>
+        </section>
+        </div>
+    </aside>
+
+    <div id="gutter" role="separator" aria-orientation="vertical" aria-label="Drag to resize the two halves" tabindex="0" title="Drag to resize (double-click to reset)"></div>
+
+    <!-- ═════════ RIGHT: reaction window + graph ═════════ -->
+    <main id="right">
+        <section id="rxn-panel" class="glass-panel">
+            <div id="eq-row">
+                <span id="rxn-type" class="badge"></span>
+                <div id="equation"></div>
+            </div>
+            <div id="legend"></div>
+            <div id="pv-wrap">
+                <canvas id="pv"></canvas>
+                <div id="pv-status"></div>
+                <div id="pv-caption"></div>
+            </div>
+            <div id="pv-controls">
+                <button id="btn-speed" class="pill-btn">1x Speed</button>
+                <button id="btn-play" title="Run the reaction (Space)" aria-label="Run the reaction">
+                    <svg id="play-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+                <button id="btn-reset" class="pill-btn" title="Rewind to the starting amounts">↺ Reset</button>
+                <div id="progress"><div id="progress-fill"></div><div id="progress-knob"></div></div>
+                <button id="tg-lock" class="cp-btn o-purple" title="When ON, ▶ stays locked until the steps on the left are finished"></button>
+                <button id="btn-hl-ex" class="cp-btn o-yellow" disabled></button>
+                <button id="btn-hl-pr" class="cp-btn o-emerald" disabled></button>
+            </div>
+        </section>
+
+        <section id="graph-panel" class="glass-panel">
+            <div id="g-head">
+                <div class="g-title">AMOUNT vs. TIME</div>
+                <div class="seg small" id="seg-gunit" role="group" aria-label="Graph units">
+                    <button data-v="mol" class="on">mol</button><button data-v="g">g</button>
+                </div>
+                <div class="g-btns">
+                    <button id="btn-g-lr" class="cp-btn o-yellow" disabled></button>
+                    <button id="btn-g-ty" class="cp-btn o-emerald" disabled></button>
+                    <button id="btn-g-ex" class="cp-btn o-pink" disabled></button>
+                </div>
+            </div>
+            <div id="g-wrap"><canvas id="gc"></canvas><div id="g-tip"></div></div>
+        </section>
+    </main>
+</div>
+<footer id="foot">
+    <button id="btn-instr">INSTRUCTIONS</button>
+    <div id="score" aria-label="Session score"></div>
+    <button id="open-info">ℹ️ About / Copyright</button>
+</footer>
+</div>
+
+<!-- Instructions -->
+<div id="instr-modal" class="modal">
+    <div class="modal-card">
+        <div class="modal-head"><span>Instructions</span><button data-close aria-label="Close">&times;</button></div>
+        <div class="modal-body">
+            <p>The yellow <b>NEXT STEP</b> bar and the glowing yellow outline always show what to do next. Sections fold away when you finish them; click a folded section to open it again.</p>
+            <ol>
+                <li><b>Choose a problem.</b> Pick a problem type, a reaction, and a level of difficulty (how the amounts are given), or press <b>SELECT RANDOM PROBLEM</b>.</li>
+                <li><b>Set the amounts</b> with the sliders, type a value, or press <b>GENERATE RANDOM AMOUNTS</b>. Then press <b>CONTINUE</b>.</li>
+                <li><b>Solve the problem</b> one step at a time: balance the equation, build each set-up from conversion-factor tiles, check the in-between values, and answer the questions (3 significant figures).</li>
+                <li><b>Run the reaction ▶</b> to check your prediction against the spheres and the graph.</li>
+                <li>Afterwards, use the <b>HIGHLIGHT</b> and graph buttons to see the leftover reactant, the yield, and the moment the reaction stopped.</li>
+            </ol>
+            <p><b>Stuck?</b> Every step has its own <b>HINT</b> button and a <b>SHOW ME THE STEPS</b> button with a worked solution, right under the question.</p>
+            <p><b>Building a set-up.</b> Tap the given amount, then fill each conversion factor one cell at a time: the bottom (the unit you want to cancel), then the top (the quantity equal to it). Units strike through as they cancel. The green box under the table tells you which cell you are on; a red message explains any mistake.</p>
+            <p><b>Moving on.</b> After each answer, press the glowing <b>CONTINUE</b> button when you are ready. Nothing closes until you do.</p>
+            <p><b>Not in moles?</b> Molar masses are hidden. Use your periodic table, or press <b>SHOW MOLAR MASSES</b>. Densities and molarities are always given.</p>
+            <p><b>Score</b> (bottom of the window). A streak counts answers you get right on the first try without opening the worked solution.</p>
+            <p><b>Layout.</b> Drag the bar between the two halves to resize them. <b>LOCK ▶</b>, next to the play button, lets an instructor run the reaction without finishing the steps.</p>
+            <p style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0"><span class="keycap">Space</span> run / pause &nbsp; <span class="keycap">R</span> reset</p>
+        </div>
+        <div class="modal-foot"><button data-close>Close</button></div>
+    </div>
+</div>
+
+<!-- About / Copyright -->
+<div id="info-modal" class="modal">
+    <div class="modal-card">
+        <div class="modal-head"><span>About &amp; Copyright Information</span><button data-close aria-label="Close">&times;</button></div>
+        <div class="modal-body">
+            <p><strong>Stoichiometry Reaction Simulator</strong><br>Created by <strong>Zerubba Levi</strong> for chemistry education.</p>
+            <div class="box"><strong>License:</strong> Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0)<br>
+                Other professors and educators are free to use, share, and adapt this simulation for non-commercial educational purposes, provided full attribution is given and modified versions share this same license.</div>
+            <p style="font-size:0.78rem;color:#cbd5e1"><strong>About the model:</strong> each sphere stands for a fixed number of moles of one substance, so sphere counts are rounded to the nearest whole sphere; the amounts in the legend and on the graph are exact. The time axis is illustrative and is not a real rate law. Molar masses come from standard atomic weights, rounded to two decimal places. Numerical answers are accepted within about 1 % of the calculated value, so small differences in molar masses or rounding do not count against you.</p>
+            <p style="margin-bottom:0"><strong>Feedback &amp; Revisions:</strong><br>Found a bug or have a suggestion for improving this simulation? Reach out with suggested revisions and feedback at <a href="mailto:zelevi@cabrillo.edu">zelevi@cabrillo.edu</a>.</p>
+        </div>
+        <div class="modal-foot"><button data-close>Close</button></div>
+    </div>
+</div>
+
+<script>
+'use strict';
+// ───────────────────────── Helpers ─────────────────────────
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const sum = a => a.reduce((s, v) => s + v, 0);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const FONT = "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+
+// Three significant figures, always (no exponent notation).
+function f3(x) {
+    if (!isFinite(x)) return '—';
+    if (Math.abs(x) < 1e-12) return '0';
+    const s = x.toPrecision(3);
+    return /e/i.test(s) ? String(Number(s)) : s;
+}
+
+// ───────────────────────── Chemistry data ─────────────────────────
+const AM = { H: 1.008, C: 12.011, N: 14.007, O: 15.999, Na: 22.990, Mg: 24.305, Al: 26.982, P: 30.974, S: 32.06, Cl: 35.45, K: 39.098,
+             Ca: 40.078, Fe: 55.845, Cu: 63.546, Zn: 65.38, Br: 79.904, Ag: 107.87, I: 126.90, Ba: 137.33, Hg: 200.59, Pb: 207.2 };
+
+function parseFormula(f) {
+    const stack = [{}]; let i = 0;
+    while (i < f.length) {
+        if (f[i] === '(') { stack.push({}); i++; }
+        else if (f[i] === ')') {
+            i++; let n = ''; while (i < f.length && /\d/.test(f[i])) n += f[i++];
+            const g = stack.pop(), m = n ? +n : 1, top = stack[stack.length - 1];
+            for (const k in g) top[k] = (top[k] || 0) + g[k] * m;
+        } else {
+            const m = /^([A-Z][a-z]?)(\d*)/.exec(f.slice(i)); if (!m) throw new Error('Bad formula ' + f);
+            const top = stack[stack.length - 1]; top[m[1]] = (top[m[1]] || 0) + (m[2] ? +m[2] : 1); i += m[0].length;
+        }
+    }
+    return stack[0];
+}
+function molarMass(f) {
+    let m = 0; const c = parseFormula(f);
+    for (const el in c) { if (!(el in AM)) throw new Error('No atomic mass for ' + el); m += AM[el] * c[el]; }
+    return Math.round(m * 100) / 100;
+}
+const SUBS = '₀₁₂₃₄₅₆₇₈₉';
+const fHTML = f => f.replace(/\d+/g, d => `<sub>${d}</sub>`);
+const fUni = f => f.replace(/\d/g, d => SUBS[d]);
+
+const TYPES = { syn: 'Synthesis (combination)', dec: 'Decomposition', sr: 'Single replacement', dr: 'Double replacement', comb: 'Combustion' };
+// Each species: [coefficient, formula, name, state]
+const RX = [
+    { t: 'syn', r: [[1, 'S', 'sulfur', 's'], [1, 'O2', 'oxygen', 'g']], p: [[1, 'SO2', 'sulfur dioxide', 'g']] },
+    { t: 'syn', r: [[1, 'H2', 'hydrogen', 'g'], [1, 'Cl2', 'chlorine', 'g']], p: [[2, 'HCl', 'hydrogen chloride', 'g']] },
+    { t: 'syn', r: [[2, 'H2', 'hydrogen', 'g'], [1, 'O2', 'oxygen', 'g']], p: [[2, 'H2O', 'water', 'l']] },
+    { t: 'syn', r: [[1, 'N2', 'nitrogen', 'g'], [3, 'H2', 'hydrogen', 'g']], p: [[2, 'NH3', 'ammonia', 'g']] },
+    { t: 'syn', r: [[2, 'Mg', 'magnesium', 's'], [1, 'O2', 'oxygen', 'g']], p: [[2, 'MgO', 'magnesium oxide', 's']] },
+    { t: 'syn', r: [[2, 'Na', 'sodium', 's'], [1, 'Cl2', 'chlorine', 'g']], p: [[2, 'NaCl', 'sodium chloride', 's']] },
+    { t: 'syn', r: [[2, 'Al', 'aluminum', 's'], [3, 'Cl2', 'chlorine', 'g']], p: [[2, 'AlCl3', 'aluminum chloride', 's']] },
+    { t: 'syn', r: [[4, 'Al', 'aluminum', 's'], [3, 'O2', 'oxygen', 'g']], p: [[2, 'Al2O3', 'aluminum oxide', 's']] },
+    { t: 'syn', r: [[4, 'Fe', 'iron', 's'], [3, 'O2', 'oxygen', 'g']], p: [[2, 'Fe2O3', 'iron(III) oxide', 's']] },
+    { t: 'syn', r: [[1, 'P4', 'white phosphorus', 's'], [5, 'O2', 'oxygen', 'g']], p: [[1, 'P4O10', 'tetraphosphorus decoxide', 's']] },
+
+    { t: 'dec', r: [[1, 'CaCO3', 'calcium carbonate', 's']], p: [[1, 'CaO', 'calcium oxide', 's'], [1, 'CO2', 'carbon dioxide', 'g']] },
+    { t: 'dec', r: [[2, 'H2O2', 'hydrogen peroxide', 'aq']], p: [[2, 'H2O', 'water', 'l'], [1, 'O2', 'oxygen', 'g']] },
+    { t: 'dec', r: [[2, 'H2O', 'water', 'l']], p: [[2, 'H2', 'hydrogen', 'g'], [1, 'O2', 'oxygen', 'g']] },
+    { t: 'dec', r: [[2, 'HgO', 'mercury(II) oxide', 's']], p: [[2, 'Hg', 'mercury', 'l'], [1, 'O2', 'oxygen', 'g']] },
+    { t: 'dec', r: [[2, 'KClO3', 'potassium chlorate', 's']], p: [[2, 'KCl', 'potassium chloride', 's'], [3, 'O2', 'oxygen', 'g']] },
+    { t: 'dec', r: [[2, 'NaHCO3', 'sodium bicarbonate', 's']], p: [[1, 'Na2CO3', 'sodium carbonate', 's'], [1, 'H2O', 'water', 'g'], [1, 'CO2', 'carbon dioxide', 'g']] },
+
+    { t: 'sr', r: [[1, 'Fe', 'iron', 's'], [1, 'CuSO4', 'copper(II) sulfate', 'aq']], p: [[1, 'FeSO4', 'iron(II) sulfate', 'aq'], [1, 'Cu', 'copper', 's']] },
+    { t: 'sr', r: [[1, 'Zn', 'zinc', 's'], [2, 'HCl', 'hydrochloric acid', 'aq']], p: [[1, 'ZnCl2', 'zinc chloride', 'aq'], [1, 'H2', 'hydrogen', 'g']] },
+    { t: 'sr', r: [[1, 'Cu', 'copper', 's'], [2, 'AgNO3', 'silver nitrate', 'aq']], p: [[1, 'Cu(NO3)2', 'copper(II) nitrate', 'aq'], [2, 'Ag', 'silver', 's']] },
+    { t: 'sr', r: [[1, 'Cl2', 'chlorine', 'g'], [2, 'KBr', 'potassium bromide', 'aq']], p: [[2, 'KCl', 'potassium chloride', 'aq'], [1, 'Br2', 'bromine', 'l']] },
+    { t: 'sr', r: [[2, 'Na', 'sodium', 's'], [2, 'H2O', 'water', 'l']], p: [[2, 'NaOH', 'sodium hydroxide', 'aq'], [1, 'H2', 'hydrogen', 'g']] },
+    { t: 'sr', r: [[2, 'Al', 'aluminum', 's'], [6, 'HCl', 'hydrochloric acid', 'aq']], p: [[2, 'AlCl3', 'aluminum chloride', 'aq'], [3, 'H2', 'hydrogen', 'g']] },
+    { t: 'sr', r: [[2, 'Al', 'aluminum', 's'], [3, 'CuCl2', 'copper(II) chloride', 'aq']], p: [[2, 'AlCl3', 'aluminum chloride', 'aq'], [3, 'Cu', 'copper', 's']] },
+
+    { t: 'dr', r: [[1, 'AgNO3', 'silver nitrate', 'aq'], [1, 'NaCl', 'sodium chloride', 'aq']], p: [[1, 'AgCl', 'silver chloride', 's'], [1, 'NaNO3', 'sodium nitrate', 'aq']] },
+    { t: 'dr', r: [[1, 'HCl', 'hydrochloric acid', 'aq'], [1, 'NaOH', 'sodium hydroxide', 'aq']], p: [[1, 'NaCl', 'sodium chloride', 'aq'], [1, 'H2O', 'water', 'l']] },
+    { t: 'dr', r: [[1, 'BaCl2', 'barium chloride', 'aq'], [1, 'Na2SO4', 'sodium sulfate', 'aq']], p: [[1, 'BaSO4', 'barium sulfate', 's'], [2, 'NaCl', 'sodium chloride', 'aq']] },
+    { t: 'dr', r: [[1, 'Pb(NO3)2', 'lead(II) nitrate', 'aq'], [2, 'KI', 'potassium iodide', 'aq']], p: [[1, 'PbI2', 'lead(II) iodide', 's'], [2, 'KNO3', 'potassium nitrate', 'aq']] },
+    { t: 'dr', r: [[1, 'H2SO4', 'sulfuric acid', 'aq'], [2, 'NaOH', 'sodium hydroxide', 'aq']], p: [[1, 'Na2SO4', 'sodium sulfate', 'aq'], [2, 'H2O', 'water', 'l']] },
+    { t: 'dr', r: [[1, 'FeCl3', 'iron(III) chloride', 'aq'], [3, 'NaOH', 'sodium hydroxide', 'aq']], p: [[1, 'Fe(OH)3', 'iron(III) hydroxide', 's'], [3, 'NaCl', 'sodium chloride', 'aq']] },
+    { t: 'dr', r: [[3, 'CaCl2', 'calcium chloride', 'aq'], [2, 'Na3PO4', 'sodium phosphate', 'aq']], p: [[1, 'Ca3(PO4)2', 'calcium phosphate', 's'], [6, 'NaCl', 'sodium chloride', 'aq']] },
+
+    { t: 'comb', r: [[1, 'CH4', 'methane', 'g'], [2, 'O2', 'oxygen', 'g']], p: [[1, 'CO2', 'carbon dioxide', 'g'], [2, 'H2O', 'water', 'g']] },
+    { t: 'comb', r: [[1, 'C2H5OH', 'ethanol', 'l'], [3, 'O2', 'oxygen', 'g']], p: [[2, 'CO2', 'carbon dioxide', 'g'], [3, 'H2O', 'water', 'g']] },
+    { t: 'comb', r: [[1, 'C3H8', 'propane', 'g'], [5, 'O2', 'oxygen', 'g']], p: [[3, 'CO2', 'carbon dioxide', 'g'], [4, 'H2O', 'water', 'g']] },
+    { t: 'comb', r: [[2, 'CH3OH', 'methanol', 'l'], [3, 'O2', 'oxygen', 'g']], p: [[2, 'CO2', 'carbon dioxide', 'g'], [4, 'H2O', 'water', 'g']] },
+    { t: 'comb', r: [[2, 'C2H6', 'ethane', 'g'], [7, 'O2', 'oxygen', 'g']], p: [[4, 'CO2', 'carbon dioxide', 'g'], [6, 'H2O', 'water', 'g']] },
+    { t: 'comb', r: [[2, 'C4H10', 'butane', 'g'], [13, 'O2', 'oxygen', 'g']], p: [[8, 'CO2', 'carbon dioxide', 'g'], [10, 'H2O', 'water', 'g']] },
+];
+const eqText = (rx, bare) => { const side = a => a.map(s => (!bare && s[0] > 1 ? s[0] + ' ' : '') + fUni(s[1])).join(' + '); return side(rx.r) + ' → ' + side(rx.p); };
+
+// Species colors by role (validated for color-vision deficiency against the dark panel).
+const PAL_R = ['#2f63d6', '#d9811a'], PAL_P = ['#19b0a6', '#c2218a', '#ad7ff4'];
+
+// ───────────────────────── State ─────────────────────────
+const SPEEDS = [1, 2, 4, 0.5];
+const TC = 14, TEND = 18.5, KIN = 2.3;      // reaction ends at TC; the graph runs on to TEND
+const NICE = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5];
+const EXF = 1.4;                            // how much "excess" reactant is supplied when only one amount is given
+const LEVELS = [
+    ['single', 'Level 1 · One reactant (the other is in excess)'],
+    ['lim', 'Level 2 · Limiting reagent + theoretical yield'],
+    ['limex', 'Level 3 · Limiting reagent, yield + excess left over'],
+    ['pct', 'Level 4 · Percent yield (the reaction stops early)'],
+    ['rev', 'Reverse · How much reactant is needed?'],
+];
+const MOLARITIES = [0.100, 0.150, 0.200, 0.250, 0.400, 0.500, 0.750, 1.00, 1.50, 2.00];
+// Densities of pure solids and liquids, g/cm³ (= g/mL)
+const DENS = { S: 2.07, Mg: 1.74, Na: 0.968, Al: 2.70, Fe: 7.87, P4: 1.82, CaCO3: 2.71, HgO: 11.1, KClO3: 2.32, NaHCO3: 2.20, Zn: 7.14, Cu: 8.96,
+               H2O: 1.00, C2H5OH: 0.789, CH3OH: 0.792 };
+const S = { idx: 2, unit: 'mol', gunit: 'mol', mode: 'complete', ptype: 'lim', amt: [3, 2], conc: [0.5, 0.5], target: 2, given: 0, tp: 1,
+            phase: 'setup', t: 0, speedIdx: 0, hl: null, gh: { lr: false, ty: false, ex: false }, lock: true,
+            stage: 1, pick: { type: false, rxn: false, level: false }, amtOK: false, amtTouched: false, ran: false,
+            bal: { st: 'open', vals: [], tries: 0, fb: null, atoms: false, hints: 0 },
+            used: new Set(), pctRaw: 72.5, mmShown: false, actualKnown: false, due: 0, dueT: 0 };
+const SC = { correct: 0, first: 0, streak: 0, best: 0 };
+const Q = {};
+const PV = { w: 0, h: 0, dpr: 1, rBase: 10, ctx: null }, G = { w: 0, h: 0, dpr: 1, ctx: null, hx: null, hy: null };
+let P = [], EV = [], FL = [], clock = 0, graphDirty = true;
+const sprites = new Map();
+
+const sgn = i => (i < S.R ? -1 : 1);
+const nAt = (i, xi) => Math.max(0, S.n0[i] + sgn(i) * S.sp[i].coef * xi);
+const toU = (i, n, U) => (U === 'g' ? n * S.sp[i].M : n);
+const xiAt = t => { const u = clamp(t / TC, 0, 1); return S.xiFinal * (1 - Math.exp(-KIN * u)) / (1 - Math.exp(-KIN)); };
+const valAt = (i, t, U) => toU(i, nAt(i, xiAt(t)), U);
+const BU = () => (S.unit === 'mol' ? 'mol' : 'g');                     // unit used for products, legend and answers
+const isLim = () => S.ptype === 'lim' || S.ptype === 'limex' || S.ptype === 'pct';
+// How a reactant's amount is given: moles, grams, a volume with a density, or a volume of solution with a molarity
+const form = i => (S.unit === 'mol' ? 'mol' : S.unit === 'vol' && S.sp[i].dens ? 'vol' : S.unit === 'sol' && S.sp[i].state === 'aq' ? 'sol' : 'g');
+const volU = s => (s.state === 's' ? 'cm³' : 'mL');
+const fUnit = i => ({ mol: 'mol', g: 'g', vol: volU(S.sp[i]), sol: 'mL' }[form(i)]);
+const fKey = i => ({ mol: 'mol|', g: 'g|', vol: 'mL|', sol: 'mLs|' }[form(i)] + i);
+const toMol = (i, a) => { const s = S.sp[i], f = form(i); return f === 'mol' ? a : f === 'g' ? a / s.M : f === 'vol' ? a * s.dens / s.M : a / 1000 * S.conc[i]; };
+const fromMol = (i, n) => { const s = S.sp[i], f = form(i); return f === 'mol' ? n : f === 'g' ? n * s.M : f === 'vol' ? n * s.M / s.dens : n / S.conc[i] * 1000; };
+// "25.0 mL of 0.500 M HCl", "12.0 g of Zn" …  (w wraps the formula, e.g. in its sphere color)
+const amtOf = (i, a, w = s => s.html) => { const s = S.sp[i], f = form(i); return f === 'sol' ? `${f3(a)} mL of ${f3(S.conc[i])} M ${w(s)}` : `${f3(a)} ${fUnit(i)} of ${w(s)}`; };
+const aLab = (i, w = s => s.html) => (form(i) === 'sol' ? `mL of ${f3(S.conc[i])} M ${w(S.sp[i])}` : `${fUnit(i)} ${w(S.sp[i])}`);
+const theo = () => toU(S.tp, S.sp[S.tp].coef * S.xiMax, BU());
+const prodFrom = i => toU(S.tp, S.sp[S.tp].coef * S.xis[i], BU());
+const ansMain = () => (S.ptype === 'rev' ? fromMol(S.given, S.n0[S.given]) : theo());
+const exIdx = () => (S.R === 2 && S.lr >= 0 ? 1 - S.lr : -1);
+const ansEx = () => fromMol(exIdx(), nAt(exIdx(), S.xiMax));
+const actualStr = () => f3(toU(S.tp, S.sp[S.tp].coef * S.xiFinal, BU()));
+const pctCorrect = () => Number(actualStr()) / Number(f3(theo())) * 100;
+const resolved = k => (k === 'bal' ? S.bal.st !== 'open' : k === 'run' ? S.ran : Q[k].st !== 'open');
+const balPending = () => S.bal.st === 'open';
+const preDone = () => { const a = seq(); return S.stage === 3 && a.slice(0, a.indexOf('run')).every(resolved); };       // every step before the run is finished
+const locked = () => S.phase === 'setup' && (!S.pick.rxn || (S.lock && !preDone()));
+const hideReact = () => S.ptype === 'rev' && S.phase === 'setup' && !resolved('ty');     // do not give the answer away
+const molRevealed = () => S.unit === 'mol' || S.mmShown || preDone();
+const dotHTML = s => `<i class="dot" style="--c:${s.color}"></i>`;
+const cf = s => `<b style="color:${s.txt}">${s.html}</b>`;          // formula in its sphere color
+const qualifies = (rx, unit) => (unit === 'vol' ? rx.r.some(r => (r[3] === 's' || r[3] === 'l') && DENS[r[1]]) : unit === 'sol' ? rx.r.some(r => r[3] === 'aq') : true);
+
+function setReaction(idx) {
+    S.idx = idx; const rx = RX[idx]; S.rx = rx; S.R = rx.r.length;
+    const mk = ([coef, f, name, state], role, color) => {
+        const M = molarMass(f);
+        return { coef, f, name, state, role, color, txt: shade(color, 0.45), M, dens: (state === 's' || state === 'l') ? DENS[f] : undefined, html: fHTML(f), uni: fUni(f),
+                 rf: clamp(0.62 + 0.3 * Math.log10(M), 0.72, 1.35), vf: clamp(Math.pow(40 / M, 0.2), 0.75, 1.5) };
+    };
+    S.sp = [...rx.r.map((a, i) => mk(a, 'r', PAL_R[i])), ...rx.p.map((a, i) => mk(a, 'p', PAL_P[i]))];
+    S.tp = S.R; S.given = 0; S.mmShown = false; P = []; EV = []; FL = []; sprites.clear();
+    S.bal = { st: 'open', vals: [], tries: 0, fb: null, atoms: false, hints: 0 };
+}
+
+function calc() {
+    const sp = S.sp, R = S.R;
+    S.mode = S.ptype === 'pct' ? 'partial' : 'complete';
+    if (S.given >= R) S.given = 0;
+    if (S.ptype === 'rev') {                     // the product wanted fixes the reactant; the other reactant is in excess
+        const xi = (BU() === 'mol' ? S.target : S.target / sp[S.tp].M) / sp[S.tp].coef;
+        S.n0 = sp.map((s, i) => (i < R ? s.coef * xi * (i === S.given ? 1 : EXF) : 0));
+    } else if (S.ptype === 'single' && R === 2) {
+        const g = S.given, xi = toMol(g, S.amt[g]) / sp[g].coef;
+        S.n0 = sp.map((s, i) => (i < R ? s.coef * xi * (i === g ? 1 : EXF) : 0));
+    } else S.n0 = sp.map((s, i) => (i < R ? toMol(i, S.amt[i]) : 0));
+    S.xis = []; for (let i = 0; i < R; i++) S.xis.push(S.n0[i] / sp[i].coef);
+    S.xiMax = Math.min(...S.xis);
+    S.lr = R === 1 ? 0 : (Math.abs(S.xis[0] - S.xis[1]) <= 1e-9 * Math.max(S.xis[0], S.xis[1]) ? -1 : (S.xis[0] < S.xis[1] ? 0 : 1));
+    S.xiFinal = S.mode === 'partial' ? S.xiMax * S.pctRaw / 100 : S.xiMax;
+    const mx = Math.max(...S.n0.slice(0, R)); S.scale = NICE.find(v => mx / v <= 100) || 5;
+    if (S.unit === 'mol') S.scale = Math.max(0.1, S.scale);
+    S.c0 = sp.map((s, i) => (i < R ? Math.max(1, Math.round(S.n0[i] / S.scale)) : 0));
+    S.F = sp.map((s, i) => {
+        const nf = nAt(i, S.xiFinal);
+        if (i < R) return nf <= 1e-9 ? 0 : Math.min(S.c0[i], Math.round(nf / S.scale));
+        return nf > 1e-12 ? Math.max(1, Math.round(nf / S.scale)) : 0;
+    });
+    S.Nmax = Math.max(sum(S.c0), sum(S.F));
+}
+
+// ───────────────────────── Particles ─────────────────────────
+const V0 = 62;
+function computeRadius() {
+    if (!PV.w) return;
+    PV.rBase = clamp(Math.sqrt(0.17 * PV.w * PV.h / (Math.PI * Math.max(S.Nmax, 1))), 4.5, 22);
+    for (const p of P) p.r = PV.rBase * S.sp[p.sp].rf;
+}
+function spawnRandom(spi) {
+    const r = PV.rBase * S.sp[spi].rf; let x = 0, y = 0;
+    for (let k = 0; k < 25; k++) {
+        x = r + Math.random() * Math.max(1, PV.w - 2 * r); y = r + Math.random() * Math.max(1, PV.h - 2 * r);
+        if (!P.some(q => Math.hypot(q.x - x, q.y - y) < q.r + r)) break;
+    }
+    const a = Math.random() * Math.PI * 2, v = V0 * S.sp[spi].vf;
+    P.push({ sp: spi, x, y, vx: v * Math.cos(a), vy: v * Math.sin(a), r, st: 'free', born: clock });
+}
+// Make the vessel hold exactly the starting reactant spheres.
+function syncSetup() {
+    if (!PV.w) return;
+    if (!S.pick.rxn) { P = []; EV = []; FL = []; return; }
+    P = P.filter(p => p.sp < S.R && p.st === 'free'); EV = []; FL = [];
+    computeRadius();
+    for (let i = 0; i < S.R; i++) {
+        let diff = S.c0[i] - P.reduce((c, p) => c + (p.sp === i), 0);
+        while (diff < 0) { const idxs = []; P.forEach((p, k) => { if (p.sp === i) idxs.push(k); }); P.splice(idxs[Math.random() * idxs.length | 0], 1); diff++; }
+        while (diff > 0) { spawnRandom(i); diff--; }
+    }
+}
+
+function stepParticles(dt, hook) {
+    const W = PV.w, H = PV.h, n = P.length;
+    for (let k = 0; k < n; k++) {
+        const p = P[k]; if (p.st !== 'free') continue;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.x < p.r) { p.x = p.r; p.vx = Math.abs(p.vx); } else if (p.x > W - p.r) { p.x = W - p.r; p.vx = -Math.abs(p.vx); }
+        if (p.y < p.r) { p.y = p.r; p.vy = Math.abs(p.vy); } else if (p.y > H - p.r) { p.y = H - p.r; p.vy = -Math.abs(p.vy); }
+    }
+    for (let i = 0; i < n; i++) {
+        const a = P[i]; if (a.st !== 'free') continue;
+        for (let j = i + 1; j < n; j++) {
+            const b = P[j]; if (b.st !== 'free') continue;
+            const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r;
+            if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue;
+            const d2 = dx * dx + dy * dy; if (d2 >= rr * rr || d2 < 1e-6) continue;
+            const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, ov = (rr - d) / 2;
+            a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
+            const rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+            if (rel < 0) { a.vx += rel * nx; a.vy += rel * ny; b.vx -= rel * nx; b.vy -= rel * ny; }
+            if (hook && hook(a, b) && a.st !== 'free') break;
+        }
+    }
+    const f = Math.min(1, dt * 1.5);          // gentle thermostat keeps each species near its own speed
+    for (const p of P) {
+        if (p.st !== 'free') continue;
+        const v = Math.hypot(p.vx, p.vy), tv = V0 * S.sp[p.sp].vf;
+        if (v < 1e-3) { const a = Math.random() * 6.283; p.vx = tv * Math.cos(a); p.vy = tv * Math.sin(a); }
+        else { const g = 1 + (tv / v - 1) * f; p.vx *= g; p.vy *= g; }
+    }
+}
+
+function liveCounts() {
+    const D = new Array(S.sp.length).fill(0);
+    for (const p of P) if (p.st === 'free') D[p.sp]++;
+    for (const E of EV) E.produce.forEach((q, j) => { D[j] += q; });
+    return D;
+}
+// Start one reaction event: the participants are drawn together, then replaced by products.
+function fire(seed, consume, produce) {
+    const parts = [], used = new Set(), have = new Array(S.sp.length).fill(0);
+    for (const s of seed) if (s.st === 'free' && have[s.sp] < consume[s.sp]) { parts.push(s); used.add(s); have[s.sp]++; }
+    let cx, cy;
+    if (parts.length) { cx = sum(parts.map(p => p.x)) / parts.length; cy = sum(parts.map(p => p.y)) / parts.length; }
+    else {
+        const free = P.filter(p => p.st === 'free' && consume[p.sp] > 0);
+        if (free.length) { const a = free[Math.random() * free.length | 0]; cx = a.x; cy = a.y; }
+        else { cx = PV.w * (0.2 + 0.6 * Math.random()); cy = PV.h * (0.2 + 0.6 * Math.random()); }
+    }
+    for (let i = 0; i < S.R; i++) {
+        const need = consume[i] - have[i]; if (need <= 0) continue;
+        const cand = P.filter(p => p.st === 'free' && p.sp === i && !used.has(p));
+        cand.sort((a, b) => (a.x - cx) ** 2 + (a.y - cy) ** 2 - (b.x - cx) ** 2 - (b.y - cy) ** 2);
+        for (const q of cand.slice(0, need)) { parts.push(q); used.add(q); }
+    }
+    if (parts.length) { cx = sum(parts.map(p => p.x)) / parts.length; cy = sum(parts.map(p => p.y)) / parts.length; }
+    for (const p of parts) { p.st = 'in'; p.sx = p.x; p.sy = p.y; }
+    EV.push({ parts, cx, cy, t: 0, dur: parts.length ? 0.3 + 0.012 * parts.length : 0, produce: produce.slice() });
+}
+function fullEvent(seed) {
+    const D = liveCounts(), consume = S.sp.map((s, i) => (i < S.R ? s.coef : 0));
+    const produce = S.sp.map((s, j) => (j < S.R ? 0 : clamp(S.F[j] - D[j], 0, s.coef)));
+    fire(seed, consume, produce); S.due--; S.dueT = 0;
+}
+function closestPair() {
+    const A = P.filter(p => p.st === 'free' && p.sp === 0), B = P.filter(p => p.st === 'free' && p.sp === 1);
+    let best = null, bd = Infinity;
+    for (const a of A) for (const b of B) { const d = (a.x - b.x) ** 2 + (a.y - b.y) ** 2; if (d < bd) { bd = d; best = [a, b]; } }
+    return best || [];
+}
+function reactionTick(sdt) {
+    const g = S.t >= TC || !(S.xiFinal > 0) ? 1 : clamp(xiAt(S.t) / S.xiFinal, 0, 1);
+    let D = liveCounts(), k = Infinity;
+    for (let i = 0; i < S.R; i++) {
+        const T = S.c0[i] - Math.round((S.c0[i] - S.F[i]) * g);
+        k = Math.min(k, Math.floor((D[i] - T) / S.sp[i].coef));
+    }
+    S.due = Math.max(0, k);
+    S.dueT = S.due > 0 ? S.dueT + sdt : 0;
+    let fired = 0;
+    while (S.due > 0 && (S.due >= 2 || S.dueT > 0.15 || S.R === 1 || g >= 1) && fired < 12) {
+        if (S.R === 1) { const free = P.filter(p => p.st === 'free' && p.sp === 0); fullEvent(free.length ? [free[Math.random() * free.length | 0]] : []); }
+        else fullEvent(closestPair());
+        fired++;
+    }
+    if (g >= 1 && S.due === 0) {           // final tidy-up for sphere counts that were rounded
+        D = liveCounts();
+        const consume = S.sp.map((s, i) => (i < S.R ? Math.max(0, D[i] - S.F[i]) : 0));
+        const produce = S.sp.map((s, j) => (j < S.R ? 0 : Math.max(0, S.F[j] - D[j])));
+        if (sum(consume) + sum(produce) > 0) fire([], consume, produce);
+    }
+}
+function collisionHook(a, b) {
+    if (S.due <= 0) return false;
+    if (S.R === 2) { if (a.sp === b.sp || a.sp >= 2 || b.sp >= 2) return false; }
+    else if (!(a.sp === 0 && b.sp === 0 && S.sp[0].coef >= 2)) return false;
+    fullEvent([a, b]); return true;
+}
+function updateEvents(dt) {
+    let removed = false;
+    for (const E of EV) {
+        E.t += dt; const u = E.dur > 0 ? clamp(E.t / E.dur, 0, 1) : 1, e = u * u;
+        for (const p of E.parts) { p.x = p.sx + (E.cx - p.sx) * e; p.y = p.sy + (E.cy - p.sy) * e; }
+        if (u >= 1) {
+            for (const p of E.parts) p.dead = true;
+            let total = sum(E.produce), k = 0;
+            E.produce.forEach((q, j) => {
+                for (let c = 0; c < q; c++) {
+                    const ang = (k++ / Math.max(total, 1)) * Math.PI * 2 + Math.random() * 0.8, r = PV.rBase * S.sp[j].rf, v = V0 * S.sp[j].vf;
+                    const off = total > 1 ? r * 0.9 : 0;
+                    P.push({ sp: j, x: clamp(E.cx + off * Math.cos(ang), r, PV.w - r), y: clamp(E.cy + off * Math.sin(ang), r, PV.h - r),
+                             vx: v * Math.cos(ang), vy: v * Math.sin(ang), r, st: 'free', born: clock });
+                }
+            });
+            if (E.parts.length && total) FL.push({ x: E.cx, y: E.cy, t: 0 });
+            E.done = true; removed = true;
+        }
+    }
+    if (removed) { EV = EV.filter(E => !E.done); P = P.filter(p => !p.dead); }
+    for (const f of FL) f.t += dt;
+    FL = FL.filter(f => f.t < 0.45);
+}
+
+// ───────────────────────── Drawing: reaction window ─────────────────────────
+function shade(hex, amt) {       // amt > 0 lightens toward white, < 0 darkens toward black
+    const n = parseInt(hex.slice(1), 16), t = amt > 0 ? 255 : 0, a = Math.abs(amt);
+    const c = v => Math.round(v + (t - v) * a);
+    return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`;
+}
+function sprite(spi, rPx) {
+    const key = spi + '|' + rPx; let c = sprites.get(key); if (c) return c;
+    const s = S.sp[spi], lw = Math.max(1.5 * PV.dpr, rPx * 0.16), pad = Math.ceil(lw) + 1, size = 2 * (rPx + pad);
+    c = document.createElement('canvas'); c.width = c.height = size;
+    const g = c.getContext('2d'), cx = size / 2, cy = size / 2;
+    const gr = g.createRadialGradient(cx - rPx * 0.35, cy - rPx * 0.4, rPx * 0.08, cx, cy, rPx);
+    gr.addColorStop(0, shade(s.color, 0.5)); gr.addColorStop(0.55, s.color); gr.addColorStop(1, shade(s.color, -0.32));
+    g.beginPath(); g.arc(cx, cy, rPx, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
+    g.lineWidth = lw; g.strokeStyle = '#05070d'; g.stroke();
+    g.save(); g.translate(cx - rPx * 0.36, cy - rPx * 0.44); g.rotate(-0.6); g.beginPath(); g.ellipse(0, 0, rPx * 0.24, rPx * 0.13, 0, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(255,255,255,0.55)'; g.fill(); g.restore();
+    sprites.set(key, c); return c;
+}
+function hlSet() {
+    if (!S.hl || S.phase !== 'done') return null;
+    if (S.hl === 'pr') return [S.tp];
+    if (S.mode === 'partial') return S.sp.map((s, i) => i).filter(i => i < S.R);
+    const list = S.sp.map((s, i) => i).filter(i => i < S.R && i !== S.lr && S.lr >= 0 && S.F[i] > 0);
+    return list.length ? list : null;
+}
+function drawParticles(now) {
+    const ctx = PV.ctx, dpr = PV.dpr; if (!ctx || !PV.w) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, PV.w, PV.h);
+    const set = hlSet(), pulse = 0.65 + 0.35 * Math.sin(now / 260);
+    for (const p of P) {
+        const pop = clamp((clock - p.born) / 0.22, 0, 1), sc = 0.35 + 0.65 * pop;
+        const rPx = Math.max(2, Math.round(p.r * dpr)), img = sprite(p.sp, rPx), size = img.width / dpr * sc;
+        const inSet = set && set.includes(p.sp);
+        ctx.globalAlpha = set && !inSet ? 0.2 : 1;
+        ctx.drawImage(img, p.x - size / 2, p.y - size / 2, size, size);
+        if (inSet) {
+            ctx.globalAlpha = pulse; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3.5, 0, Math.PI * 2);
+            ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 10; ctx.stroke(); ctx.shadowBlur = 0;
+        }
+    }
+    ctx.globalAlpha = 1;
+    for (const f of FL) {
+        const u = f.t / 0.45, r = PV.rBase * (1 + 3.2 * u);
+        ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,244,200,${0.35 * (1 - u)})`; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = `rgba(255,255,255,${0.9 * (1 - u)})`; ctx.stroke();
+    }
+}
+
+// ───────────────────────── Drawing: graph ─────────────────────────
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
+const tickFmt = v => String(Number(v.toPrecision(6)));
+function spread(items, gap, lo, hi) {          // push labels apart vertically
+    items.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < items.length; i++) if (items[i].y - items[i - 1].y < gap) items[i].y = items[i - 1].y + gap;
+    const over = items.length ? items[items.length - 1].y - hi : 0;
+    if (over > 0) { items[items.length - 1].y -= over; for (let i = items.length - 2; i >= 0; i--) if (items[i + 1].y - items[i].y < gap) items[i].y = items[i + 1].y - gap; }
+    for (const it of items) it.y = Math.max(lo, it.y);
+}
+function drawGraph() {
+    const ctx = G.ctx, W = G.w, H = G.h; if (!ctx || !W) return;
+    ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (!S.pick.rxn) { $('g-tip').style.display = 'none'; return; }
+    const U = S.gunit, sp = S.sp, n = sp.length, done = S.phase === 'done', hide = hideReact(), vis = i => !(hide && i < S.R);
+    const mL = 54, mR = 78, mT = 24, mB = 40, x0 = mL, x1 = W - mR, y0 = H - mB, y1 = mT, pw = x1 - x0, ph = y0 - y1;
+    let vmax = 0; for (let i = 0; i < n; i++) if (vis(i)) vmax = Math.max(vmax, toU(i, S.n0[i], U), toU(i, nAt(i, S.xiMax), U));
+    const need = vmax / Math.max(0.5, 1 - 36 / ph);          // leaves room for a label above the highest line
+    const step = niceStep(need / 4.5), ymax = Math.ceil(need / step - 1e-9) * step;
+    const X = t => x0 + t / TEND * pw, Y = v => y0 - v / ymax * ph;
+    const tNow = S.phase === 'setup' ? 0 : S.t;
+
+    // grid and axes (recessive)
+    ctx.font = `11px ${FONT}`; ctx.lineWidth = 1;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let v = 0; v <= ymax + step * 1e-6; v += step) {
+        const y = Math.round(Y(v)) + 0.5;
+        ctx.strokeStyle = v === 0 ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.08)';
+        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+        ctx.fillStyle = '#94a3b8'; ctx.fillText(tickFmt(v), x0 - 8, y);
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let t = 0; t <= TEND; t += 2) { ctx.fillStyle = '#94a3b8'; ctx.fillText(String(t), X(t), y0 + 6); }
+    ctx.fillStyle = '#cbd5e1'; ctx.font = `600 11px ${FONT}`;
+    ctx.fillText('Time (s)', x0 + pw / 2, y0 + 22);
+    ctx.save(); ctx.translate(13, y1 + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle';
+    ctx.fillText(U === 'g' ? 'Mass (g)' : 'Amount (mol)', 0, 0); ctx.restore();
+
+    // "reaction over" region
+    if (done) { ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fillRect(X(TC), y1, x1 - X(TC), ph); }
+
+    // highlight guide lines sit behind the curves
+    const lab = [];
+    const hline = (v, color, dashed, text, noRing) => {
+        const y = Y(v); ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.setLineDash(dashed ? [6, 5] : []);
+        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.restore();
+        lab.push({ y: y - 21, ly: y, text, color, noRing });
+    };
+    const notes = [];
+    if (done) {
+        const Pr = sp[S.tp];
+        if (S.gh.ty) {
+            const tv = toU(S.tp, Pr.coef * S.xiMax, U);
+            if (S.mode === 'partial') {
+                hline(toU(S.tp, Pr.coef * S.xiFinal, U), '#6ee7b7', false, `Actual yield: ${f3(toU(S.tp, Pr.coef * S.xiFinal, U))} ${U} ${Pr.uni}`);
+                if (resolved('ty') || resolved('py')) hline(tv, '#6ee7b7', true, `Theoretical yield: ${f3(tv)} ${U} ${Pr.uni}`, true);
+                else notes.push('Theoretical yield line: answer question 2 to reveal it');
+            } else hline(tv, '#6ee7b7', true, `Theoretical yield: ${f3(tv)} ${U} ${Pr.uni}`);
+        }
+        if (S.gh.ex) {
+            const list = S.mode === 'partial' ? sp.map((s, i) => i).filter(i => i < S.R)
+                                              : sp.map((s, i) => i).filter(i => i < S.R && S.lr >= 0 && i !== S.lr);
+            if (!list.length) notes.push(S.R === 1 ? `No excess reagent: ${sp[0].uni} is the only reactant` : 'No excess reagent: exact stoichiometric amounts');
+            for (const i of list) { const v = toU(i, nAt(i, S.xiFinal), U); hline(v, '#f9a8d4', true, `${S.mode === 'partial' ? 'Unreacted' : 'Excess'} ${sp[i].uni} left over: ${f3(v)} ${U}`); }
+        }
+        if (S.gh.lr) {
+            const x = Math.round(X(TC)) + 0.5; ctx.save(); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+            ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y0); ctx.stroke(); ctx.restore();
+            const txt = S.mode === 'partial' ? `▼ t = ${TC} s: reaction stops early (both reactants remain)`
+                      : S.lr === -1 ? `▼ t = ${TC} s: both reactants used up together`
+                      : `▼ t = ${TC} s: ${sp[S.lr].uni} (limiting reagent) used up, reaction stops`;
+            ctx.font = `700 11px ${FONT}`; ctx.textBaseline = 'middle';
+            const w = ctx.measureText(txt).width, cx = clamp(x, x0 + w / 2, W - 4 - w / 2);
+            ctx.textAlign = 'center'; ctx.fillStyle = '#fde047'; ctx.fillText(txt, cx, 11);
+        }
+    }
+
+    // curves: 2.5 px lines in the species colors
+    const ends = [];
+    for (let i = 0; i < n; i++) {
+        if (!vis(i)) continue;
+        ctx.strokeStyle = sp[i].color; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        if (tNow > 0) {
+            ctx.beginPath(); const xe = X(tNow);
+            for (let x = x0; x <= xe + 0.01; x += 2) { const t = (x - x0) / pw * TEND, y = Y(valAt(i, t, U)); x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+            ctx.lineTo(xe, Y(valAt(i, tNow, U))); ctx.stroke();
+        }
+        const ye = Y(valAt(i, tNow, U));
+        ctx.beginPath(); ctx.arc(X(tNow), ye, 5, 0, Math.PI * 2); ctx.fillStyle = '#172033'; ctx.fill();
+        ctx.beginPath(); ctx.arc(X(tNow), ye, 3.5, 0, Math.PI * 2); ctx.fillStyle = sp[i].color; ctx.fill();
+        ends.push({ y: ye, i });
+    }
+    // direct labels at the line ends
+    spread(ends, 14, y1 + 2, y0 - 2);
+    const lx = Math.min(X(tNow) + 12, x1 + 10);
+    ctx.font = `700 11px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for (const e of ends) {
+        const s = sp[e.i], w = ctx.measureText(s.uni).width;
+        ctx.fillStyle = 'rgba(23,32,51,0.85)'; ctx.fillRect(lx - 3, e.y - 7, w + 18, 14);
+        ctx.beginPath(); ctx.arc(lx + 4, e.y, 4, 0, Math.PI * 2); ctx.fillStyle = s.color; ctx.fill();
+        ctx.fillStyle = '#e2e8f0'; ctx.fillText(s.uni, lx + 12, e.y);
+    }
+
+    // highlight markers and labels on top
+    if (done) {
+        const ring = (x, y, color) => { ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.lineWidth = 2.5; ctx.strokeStyle = color; ctx.stroke(); };
+        if (S.gh.lr && S.mode === 'complete') for (let i = 0; i < S.R; i++) if (S.lr === -1 || i === S.lr) ring(X(TC), Y(0), '#facc15');
+        for (const l of lab) if (!l.noRing) ring(X(TC), l.ly, l.color);
+        spread(lab, 20, y1 + 10, y0 - 10);
+        ctx.font = `700 11px ${FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+        for (const l of lab) {
+            const w = ctx.measureText(l.text).width, rx = Math.max(x0 + w + 12, Math.min(X(TC) + 20 + w, W - 12));
+            ctx.fillStyle = 'rgba(15,23,42,0.94)'; ctx.strokeStyle = l.color; ctx.lineWidth = 1;
+            ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(rx - w - 8, l.y - 9, w + 16, 18, 5); else ctx.rect(rx - w - 8, l.y - 9, w + 16, 18); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fff'; ctx.fillText(l.text, rx, l.y + 0.5);
+        }
+        ctx.textAlign = 'left'; ctx.font = `600 11px ${FONT}`; ctx.fillStyle = '#cbd5e1';
+        notes.forEach((t, k) => ctx.fillText(t, x0 + 10, y1 + 12 + k * 16));
+    }
+
+    // hover crosshair and tooltip
+    const tip = $('g-tip');
+    if (G.hx !== null && G.hx >= x0 - 4 && G.hx <= x1 + 4 && G.hy >= y1 - 6 && G.hy <= y0 + 6) {
+        const t = clamp((G.hx - x0) / pw * TEND, 0, tNow), x = X(t);
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, y1); ctx.lineTo(Math.round(x) + 0.5, y0); ctx.stroke();
+        let h = `<div class="tt">t = ${t.toFixed(1)} s</div>`;
+        for (let i = 0; i < n; i++) {
+            if (!vis(i)) continue;
+            const v = valAt(i, t, U), y = Y(v);
+            ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2); ctx.fillStyle = '#172033'; ctx.fill();
+            ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fillStyle = sp[i].color; ctx.fill();
+            h += `<div class="tr">${dotHTML(sp[i])}<span>${sp[i].html}</span><span>${f3(v)} ${U}</span></div>`;
+        }
+        tip.innerHTML = h; tip.style.display = 'block';
+        const tw = tip.offsetWidth, th = tip.offsetHeight;
+        tip.style.left = (x + 14 + tw > W ? x - 14 - tw : x + 14) + 'px';
+        tip.style.top = clamp(G.hy - th / 2, 2, H - th - 2) + 'px';
+    } else tip.style.display = 'none';
+}
+
+// ───────────────────────── Rendering: static pieces ─────────────────────────
+const PTYPES = [
+    ['single', 'Type 1: One reactant (the other is in excess)'],
+    ['lim', 'Type 2: Limiting reagent + theoretical yield'],
+    ['limex', 'Type 3: Limiting reagent + excess left over'],
+    ['pct', 'Type 4: Percent yield (the reaction stops early)'],
+    ['rev', 'Type 5: Reverse (how much reactant is needed?)'],
+];
+const ULEVELS = { mol: 'Level 1: MOLES', g: 'Level 2: GRAMS', vol: 'Level 3: VOLUME & DENSITY', sol: 'Level 4, Advanced: MOLARITY' };
+const UN_NOTE = {
+    mol: 'Amounts are in moles.', g: 'Amounts are in grams. Molar masses are hidden until you ask for them.',
+    vol: 'Pure liquids and solids are measured by volume with the density given, so there is an extra volume → mass step. Other reactants are in grams.',
+    sol: 'Dissolved (aq) reactants are given as a volume of solution and its molarity. Other reactants are in grams.',
+};
+const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi'];
+const allPicked = () => S.pick.type && S.pick.rxn && S.pick.level;
+const rxnOK = rx => !isLim() || rx.r.length === 2;
+function rangeOf(i) {          // [min, max, step] of a reactant's slider
+    const f = form(i), s = S.sp[i];
+    if (f === 'mol') return [0.1, 10, 0.1];
+    if (f === 'g') return [1, 100, 0.1];
+    if (f === 'sol') return [5, 250, 0.5];
+    const hi = Number((100 / s.dens).toPrecision(2)), lo = Number((1 / s.dens).toPrecision(2));
+    return [lo, hi, Number((hi / 500).toPrecision(1))];
+}
+function givensHTML() {        // the problem statement in one line, shown when section 2 is folded away
+    const sp = S.sp, bu = BU(), d = i => (form(i) === 'vol' ? ` (density ${f3(sp[i].dens)} g/${volU(sp[i])})` : '');
+    if (S.ptype === 'rev') return `Wanted: <b>${f3(S.target)} ${bu} ${sp[S.tp].html}</b>` + (S.R === 2 ? ` · ${sp[1 - S.given].html} in excess` : '') + (form(S.given) === 'sol' ? ` · ${sp[S.given].html} solution is ${f3(S.conc[S.given])} M` : d(S.given) ? ` · ${sp[S.given].html}${d(S.given)}` : '');
+    if (S.ptype === 'single' && S.R === 2) return `<b>${amtOf(S.given, S.amt[S.given])}</b>${d(S.given)} · ${sp[1 - S.given].html} in excess`;
+    return sp.slice(0, S.R).map((s, i) => `<b>${amtOf(i, S.amt[i])}</b>${d(i)}`).join(' · ');
+}
+function renderStatic() {
+    const sp = S.sp, R = S.R, rev = S.ptype === 'rev', single = S.ptype === 'single', bu = BU(), has = S.pick.rxn;
+    // 1. choose a problem
+    const ts = $('type-select');
+    ts.innerHTML = (S.pick.type ? '' : '<option value="" selected disabled>Select a problem type…</option>') + PTYPES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    if (S.pick.type) ts.value = S.ptype;
+    const rs = $('rxn-select'); let h = has ? '' : '<option value="" selected disabled>Select a reaction…</option>';
+    for (const t in TYPES) h += `<optgroup label="${TYPES[t]}">` + RX.map((rx, i) => (rx.t === t ? `<option value="${i}" ${rxnOK(rx) ? '' : 'disabled'}>${eqText(rx, true)}</option>` : '')).join('') + '</optgroup>';
+    rs.innerHTML = h; if (has) rs.value = S.idx; rs.disabled = !S.pick.type;
+    document.querySelectorAll('#seg-unit button').forEach(b => { b.classList.toggle('on', S.pick.level && b.dataset.v === S.unit); b.disabled = !has || !qualifies(S.rx, b.dataset.v); });
+    $('mode-note').innerHTML = !has ? 'Levels 3 and 4 are offered when the reaction has a pure liquid or solid reactant (Level 3) or a dissolved reactant (Level 4).'
+        : S.pick.level ? UN_NOTE[S.unit] : (qualifies(S.rx, 'vol') ? '' : 'Level 3 needs a pure liquid or solid reactant. ') + (qualifies(S.rx, 'sol') ? '' : 'Level 4 needs a dissolved (aq) reactant.');
+    $('btn-cont1').style.display = allPicked() ? '' : 'none';
+    $('sum1').innerHTML = allPicked() ? `${PTYPES.find(p => p[0] === S.ptype)[1].replace(/:.*/, '')} · ${eqText(S.rx, true)} · ${ULEVELS[S.unit].replace(/, Advanced/, '')}` : '';
+    // right-hand panel
+    if (!has) {
+        $('rxn-type').style.display = 'none'; $('equation').innerHTML = '<span class="ph">Choose a problem on the left to begin</span>';
+        $('legend').innerHTML = '<span id="scale-note"></span>'; $('amounts').innerHTML = ''; $('sum2').innerHTML = ''; return;
+    }
+    $('rxn-type').style.display = ''; $('rxn-type').textContent = TYPES[S.rx.t].replace(/ \(.*/, '');
+    const hideC = balPending();
+    const side = list => list.map(s => `<span class="sp">${hideC ? '<span class="coef q">?</span>' : s.coef > 1 ? `<span class="coef">${s.coef}</span>` : ''}<span>${s.html}</span><span class="st">(${s.state})</span></span>`).join('<span class="op">+</span>');
+    $('equation').innerHTML = side(sp.slice(0, R)) + '<span class="op">→</span>' + side(sp.slice(R));
+    const xs = i => i < R && R === 2 && (single || rev) && i !== S.given;        // a reactant supplied in excess
+    $('legend').innerHTML = sp.map((s, i) => `<span class="lg" title="${s.role === 'r' ? 'Reactant' : 'Product'}">${dotHTML(s)}<b>${s.html}</b><span class="nm">${s.name}${xs(i) ? ' (excess)' : ''}</span><span class="val" id="lv${i}"></span></span>`).join('') + '<span id="scale-note"></span>';
+
+    // 2. amounts
+    let L = 0; const lt = () => `<span class="lt">${String.fromCharCode(65 + L++)}.</span>`;
+    const name = s => `<div class="amt-name">${lt()}${dotHTML(s)}<span>${s.html}</span><span class="nm">${s.name}</span></div>`;
+    const ctl = (key, lo, hi, step, val, unit, color, label) => `<input type="range" id="sl${key}" data-i="${key}" min="${lo}" max="${hi}" step="${step}" value="${val}" style="--c:${color}" aria-label="${label}">
+        <input type="number" class="num-in" id="ni${key}" data-i="${key}" min="${lo}" max="${hi}" step="any" value="${f3(val)}" aria-label="${label}"><span class="u">${unit}</span>`;
+    const concIn = i => `<span class="sf">of</span><input type="number" class="num-in conc" id="cc${i}" data-c="${i}" min="0.05" max="6" step="any" value="${f3(S.conc[i])}" aria-label="Molarity of ${sp[i].name}"><span class="u">M</span>`;
+    const facts = i => (form(i) === 'vol' ? `<div class="fact">Given: density of ${sp[i].html} = <b>${f3(sp[i].dens)} g/${volU(sp[i])}</b></div>` : '');
+    const excess = i => `<div class="amt-row info">${name(sp[i])}<div class="amt-x">In excess: more than enough to react. <button class="link-btn" data-act="given" data-v="${i}">${rev ? 'ask about this reactant instead' : 'give this reactant instead'}</button></div></div>`;
+    h = '';
+    if (rev) {
+        const Pr = sp[S.tp], [lo, hi] = bu === 'mol' ? [0.1, 10] : [1, 100], np = sp.length - R;
+        h += `<div class="amt-row"><div class="amt-name">${lt()}${dotHTML(Pr)}<span class="nm" style="font-size:0.8rem">Product wanted:</span>${np > 1 ? `<select data-act="tp" aria-label="Product">${sp.slice(R).map((s, k) => `<option value="${R + k}" ${R + k === S.tp ? 'selected' : ''}>${s.uni} (${s.name})</option>`).join('')}</select>` : `<span>${Pr.html}</span><span class="nm">${Pr.name}</span>`}</div>
+            <div class="amt-ctl">${ctl('t', lo, hi, 0.1, S.target, bu, Pr.color, 'Amount of product wanted')}</div></div>`;
+        for (let i = 0; i < R; i++) {
+            if (i !== S.given) { h += excess(i); continue; }
+            h += `<div class="amt-row info">${name(sp[i])}<div class="amt-x">Amount needed: <b style="color:#fde047">?</b> &nbsp;You calculate this.</div>${form(i) === 'sol' ? `<div class="amt-ctl"><span class="sf">Solution strength:</span>${concIn(i).replace('<span class="sf">of</span>', '')}</div>` : facts(i)}</div>`;
+        }
+    } else for (let i = 0; i < R; i++) {
+        if (xs(i)) { h += excess(i); continue; }
+        const [lo, hi, step] = rangeOf(i);
+        h += `<div class="amt-row">${name(sp[i])}<div class="amt-ctl">${ctl(i, lo, hi, step, S.amt[i], fUnit(i), sp[i].color, 'Amount of ' + sp[i].name)}${form(i) === 'sol' ? concIn(i) : ''}</div>${facts(i)}</div>`;
+    }
+    if (!rev && sp.length - R > 1) h += `<div class="amt-row info"><div class="amt-name">${lt()}${dotHTML(sp[S.tp])}<span class="nm" style="font-size:0.8rem">Product to calculate:</span><select data-act="tp" aria-label="Product">${sp.slice(R).map((s, k) => `<option value="${R + k}" ${R + k === S.tp ? 'selected' : ''}>${s.uni} (${s.name})</option>`).join('')}</select></div></div>`;
+    $('amounts').innerHTML = h;
+    $('amt-h').textContent = rev ? 'SET THE AMOUNT OF PRODUCT YOU WANT' : single && R === 2 ? 'SET THE GIVEN AMOUNT' : 'SET THE STARTING AMOUNTS';
+    $('sum2').innerHTML = givensHTML();
+}
+function syncAmountInputs() {
+    const put = (key, v) => { const sl = $('sl' + key), ni = $('ni' + key); if (sl) sl.value = v; if (ni && document.activeElement !== ni) ni.value = f3(v); };
+    for (let i = 0; i < S.R; i++) { put(i, S.amt[i]); const c = $('cc' + i); if (c && document.activeElement !== c) c.value = f3(S.conc[i]); }
+    put('t', S.target);
+}
+function updateLive() {
+    const t = S.phase === 'setup' ? 0 : S.t, hide = hideReact(), bu = BU();
+    for (let i = 0; i < S.sp.length; i++) { const el = $('lv' + i); if (el) el.textContent = hide && i < S.R ? '?' : f3(valAt(i, t, bu)) + ' ' + bu; }
+    const u = S.phase === 'setup' ? 0 : clamp(S.t / TEND, 0, 1);
+    $('progress-fill').style.width = (u * 100) + '%'; $('progress-knob').style.left = (u * 100) + '%';
+}
+function renderScore() {
+    $('score').innerHTML = `<span title="Questions answered correctly">✓ <b>${SC.correct}</b> correct</span><span title="Correct on the first attempt, without the worked solution">⭐ <b>${SC.first}</b> first try</span><span title="First-try answers in a row">🔥 streak <b>${SC.streak}</b></span><span>best <b>${SC.best}</b></span><button class="link-btn" data-act="sc-reset" title="Reset the score">reset</button>`;
+}
+function renderSections() {
+    const can = [true, allPicked(), allPicked() && S.amtOK];
+    [1, 2, 3].forEach(n => {
+        const el = $('sec' + n); el.classList.toggle('open', S.stage === n); el.classList.toggle('lockd', !can[n - 1]);
+        el.querySelector('.chev').textContent = S.stage === n ? '' : can[n - 1] ? (n === 3 ? 'open' : 'change') : '🔒';
+    });
+    $('sum2').innerHTML = S.pick.rxn ? givensHTML() : '';
+}
+function updateUI(scroll) {
+    const sp = S.sp, partial = S.mode === 'partial', done = S.phase === 'done', lk = locked(), bu = BU();
+    const st = $('pv-status'); st.className = '';
+    if (!S.pick.rxn) st.textContent = 'Choose a problem on the left to begin';
+    else if (S.phase === 'setup') {
+        if (lk) { st.classList.add('lockd'); st.textContent = '🔒 Finish the steps on the left to unlock ▶'; }
+        else st.textContent = 'Ready. Press ▶ to run the reaction.';
+    } else if (S.phase === 'running') { st.classList.add('go'); st.textContent = S.t < TC ? 'Reacting…' : (partial ? 'The reaction has stopped' : 'The reaction is over'); }
+    else if (S.phase === 'paused') st.textContent = 'Paused';
+    else { st.classList.add('done'); st.innerHTML = partial ? 'Reaction stopped before completion' : S.R === 1 ? `Reaction complete: all of the ${sp[0].html} has reacted` : S.lr === -1 ? 'Reaction complete: both reactants are used up' : `Reaction complete: ${sp[S.lr].html} is used up`; }
+    const bp = $('btn-play'); bp.disabled = lk;
+    $('play-icon').innerHTML = S.phase === 'running' ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : done ? '<path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/>' : '<path d="M8 5v14l11-7z"/>';
+    bp.title = done ? 'Run it again (Space)' : S.phase === 'running' ? 'Pause (Space)' : lk ? 'Finish the steps on the left first' : 'Run the reaction (Space)';
+    $('btn-speed').textContent = SPEEDS[S.speedIdx] + 'x Speed';
+    const tl = $('tg-lock'); tl.textContent = 'LOCK ▶: ' + (S.lock ? 'ON' : 'OFF'); tl.classList.toggle('on', S.lock);
+    const set = (id, label, on) => { const b = $(id); b.textContent = label; b.disabled = !done; b.classList.toggle('on', !!on && done); };
+    set('btn-hl-ex', partial ? 'HIGHLIGHT UNREACTED REACTANTS' : 'HIGHLIGHT EXCESS REACTANT', S.hl === 'ex');
+    set('btn-hl-pr', partial ? 'HIGHLIGHT ACTUAL YIELD' : 'HIGHLIGHT THEORETICAL YIELD', S.hl === 'pr');
+    set('btn-g-lr', partial ? 'REACTION STOPS' : 'LIMITING REAGENT USED UP', S.gh.lr);
+    set('btn-g-ty', partial ? 'ACTUAL vs. THEORETICAL YIELD' : 'THEORETICAL YIELD', S.gh.ty);
+    set('btn-g-ex', partial ? 'UNREACTED REACTANTS' : 'EXCESS REAGENT', S.gh.ex);
+    // moles on the graph would give away molar masses when amounts are not in moles
+    const molOK = molRevealed(); if (!molOK && S.gunit === 'mol') S.gunit = 'g';
+    document.querySelectorAll('#seg-gunit button').forEach(b => { b.classList.toggle('on', b.dataset.v === S.gunit); if (b.dataset.v === 'mol') { b.disabled = !molOK; b.title = molOK ? '' : 'Reveal the molar masses (hint) or finish the questions to plot in moles'; } });
+    const sn = $('scale-note'); if (sn) sn.textContent = !S.pick.rxn ? '' : !molOK || hideReact() ? 'every sphere = the same number of moles' : `1 sphere ${S.unit === 'mol' ? '=' : '≈'} ${S.scale} mol`;
+    // caption for the particle highlights
+    const cap = $('pv-caption'); let h = '';
+    if (done && S.hl === 'pr') {
+        const Pr = sp[S.tp], v = toU(S.tp, Pr.coef * S.xiFinal, bu);
+        h = `${partial ? 'Actual yield' : 'Theoretical yield'}: <b>${f3(v)} ${bu} ${Pr.html}</b> (${S.F[S.tp]} spheres)`;
+    } else if (done && S.hl === 'ex') {
+        const fmt = i => { const left = toU(i, nAt(i, S.xiFinal), bu), start = toU(i, S.n0[i], bu); return `<b>${f3(left)} ${bu} ${sp[i].html}</b> left over (${f3(start)} ${bu} at the start − ${f3(start - left)} ${bu} reacted)`; };
+        if (partial) h = 'Unreacted: ' + sp.slice(0, S.R).map((s, i) => fmt(i)).join('<br>');
+        else if (S.R === 1) h = `Nothing is left over: ${sp[0].html} was the only reactant and all of it reacted.`;
+        else if (S.lr === -1) h = 'Nothing is left over: the reactants were mixed in exactly the stoichiometric ratio.';
+        else h = 'In excess: ' + fmt(1 - S.lr);
+    }
+    cap.innerHTML = h; cap.classList.toggle('on', !!h);
+    renderScore(); applyGuide(scroll); graphDirty = true;
+}
+
+// ───────────────────────── "Next step" guide: one prompt glows at a time ─────────────────────────
+const EXPLORE = [['btn-hl-ex', 'Highlight the leftover reactant in the reaction window.'], ['btn-hl-pr', 'Highlight the product that formed.'],
+                 ['btn-g-lr', 'On the graph, mark the moment the reaction stopped.'], ['btn-g-ty', 'On the graph, mark the yield.'], ['btn-g-ex', 'On the graph, mark the leftover reactant.']];
+function labelOf(k) {          // "3.B.ii" for a step in section 3
+    const G_ = groups(), gi = G_.findIndex(g => g.items.includes(k)); if (gi < 0) return '';
+    const g = G_[gi]; return `3.${String.fromCharCode(65 + gi)}${g.items.length > 1 ? '.' + ROMAN[g.items.indexOf(k)] : ''}.`;
+}
+function nextStep() {
+    if (S.stage === 1) {
+        if (!S.pick.type) return { key: '1a', sel: '#pk-type', text: '<b>1.A.</b> Select a problem type.' };
+        if (!S.pick.rxn) return { key: '1b', sel: '#pk-rxn', text: '<b>1.B.</b> Select a reaction, or press SELECT RANDOM PROBLEM.' };
+        if (!S.pick.level) return { key: '1c', sel: '#pk-level', text: '<b>1.C.</b> Select a level of difficulty.' };
+        return { key: '1d', sel: '#btn-cont1', text: 'Your problem is chosen. Press CONTINUE to set the amounts.' };
+    }
+    if (S.stage === 2) return S.amtTouched ? { key: '2b', sel: '#btn-cont2', text: 'When the amounts are set, press CONTINUE to solve the problem.' }
+        : { key: '2a', sel: '#amounts', text: S.ptype === 'rev' ? '<b>2.</b> Set how much product you want, or press GENERATE RANDOM AMOUNTS.' : '<b>2.</b> Set the amounts with the sliders, or press GENERATE RANDOM AMOUNTS.' };
+    if (S.phase === 'running') return { key: 'running', sel: null, text: 'Watch the spheres react and follow the amounts on the graph.' };
+    if (S.phase === 'paused') return { key: 'paused', sel: '#btn-play', text: 'Paused. Press ▶ to continue.', play: true };
+    const k = curKey();
+    if (k === 'run') return { key: 'run', sel: '#btn-play, #questions [data-act="play"]', text: `<b>${labelOf('run')}</b> Run the reaction ▶ to check your prediction. (Click here or press ▶.)`, play: true };
+    if (k) {
+        if (Q.hold === k) return { key: 'next-' + k, sel: '#questions [data-act="next"]', text: qOf(k).st === 'revealed' ? 'Study the worked solution, then press CONTINUE.' : '✓ Correct. Press CONTINUE to go on to the next step.' };
+        return { key: k, sel: `#questions [data-step="${k}"]`, text: `<b>${labelOf(k)}</b> ${ITEM_T[k]()}.` };
+    }
+    for (const [id, text] of EXPLORE) if (!S.used.has(id)) return { key: id, sel: '#' + id, text };
+    return { key: 'new', sel: '#btn-new', text: 'Problem complete. Start a new problem.' };
+}
+let lastGuide = null, guideNow = null;
+function applyGuide(scroll) {
+    document.querySelectorAll('.guide').forEach(e => e.classList.remove('guide'));
+    const n = nextStep(), els = n.sel ? [...document.querySelectorAll(n.sel)] : []; guideNow = n;
+    els.forEach(e => e.classList.add('guide'));
+    $('next-text').innerHTML = n.text; $('next-bar').classList.toggle('playable', !!n.play);
+    if (scroll && els.length && n.key !== lastGuide) {
+        const el = els[els.length - 1];
+        setTimeout(() => {         // wait for the sections to finish opening and closing
+            if (!document.body.contains(el)) return;
+            el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            const inp = el.querySelector('input:not([disabled]), select:not([disabled])'); if (inp && inp.tagName === 'INPUT' && window.matchMedia('(pointer: fine)').matches) inp.focus({ preventScroll: true });
+        }, 820);
+    }
+    lastGuide = n.key;
+}
+
+// ───────────────────────── Section 3: the ordered list of things to do ─────────────────────────
+const MAIN = ['bal', 'lr', 'ty', 'ex', 'py'];           // the graded questions
+function groups() {
+    const notMol = S.unit !== 'mol', lim2 = isLim() && S.R === 2, rev = S.ptype === 'rev', g = [];
+    g.push({ id: 'bal', title: 'Balance the equation', items: ['bal'] });
+    if (lim2) g.push({ id: 'lr', title: 'Find the limiting reagent', items: [...(notMol ? ['cpMol'] : []), 'b1', 'cpNeed', 'lr'] });
+    g.push({ id: 'ty', title: rev ? 'Find the amount of reactant needed' : S.ptype === 'single' ? 'Find the amount of product' : 'Find the theoretical yield', items: [...(notMol && !lim2 ? ['cpMol'] : []), 'b2', ...(notMol ? ['cpProd'] : []), 'ty'] });
+    if (S.ptype === 'limex' && S.R === 2) g.push({ id: 'ex', title: 'Find the excess left over', items: ['ex'] });
+    g.push({ id: 'run', title: 'Run the reaction', items: ['run'] });
+    if (S.ptype === 'pct') g.push({ id: 'py', title: 'Find the percent yield', items: ['py'] });
+    return g;
+}
+const seq = () => groups().flatMap(g => g.items);
+const qOf = k => (k === 'bal' ? S.bal : Q[k]);
+function curKey() {
+    if (Q.hold) return Q.hold;
+    for (const k of seq()) if (!resolved(k)) return k;
+    return null;
+}
+let probTok = 0;
+function resetQ() {
+    const blank = () => ({ st: 'open', val: '', vals: [], ok: [], given: null, cols: [], slot: 'b', err: null, order: null, sel: null, tries: 0, fb: null, hints: 0 });
+    for (const k of ['cpMol', 'b1', 'cpNeed', 'lr', 'b2', 'cpProd', 'ty', 'ex', 'py', 'run']) Q[k] = blank();
+    if (!(isLim() && S.R === 2)) Q.lr.st = 'na';
+    if (S.lr === -1) Q.ex.st = 'na';
+    Q.hold = null; Q.peek = null; Q.anim = null; Q.tok = ++probTok;
+}
+// A step was answered: it stays open, with its result, until the student presses CONTINUE.
+function hold(k) { Q.hold = k; }
+function tally(q, ok) {
+    if (!ok) { SC.streak = 0; return; }
+    SC.correct++; if (q.tries === 1) { SC.first++; SC.streak++; SC.best = Math.max(SC.best, SC.streak); }
+}
+function parseNum(s) { const m = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/.exec(String(s).replace(/,/g, '')); return m ? { v: parseFloat(m[1]), str: m[1] } : null; }
+function sigOK(str) {           // could this numeral have 3 significant figures?
+    const s = str.toLowerCase().split('e')[0].replace(/^[+-]/, '');
+    if (s.includes('.')) { const d = s.replace('.', '').replace(/^0+/, ''); return (d.length || 1) === 3; }
+    const d = s.replace(/^0+/, ''), t = d.replace(/0+$/, ''); return (t.length || 1) <= 3 && d.length >= 3;
+}
+const near = (a, c) => Math.abs(a - c) <= Math.max(Math.abs(c) * 0.012, 0.5 * Math.pow(10, Math.floor(Math.log10(Math.abs(c))) - 2)) + 1e-12;
+const cardCls = q => (q.st === 'correct' ? 'right' : q.st === 'revealed' ? 'shown' : q.fb && q.fb.c === 'warn' ? 'warn' : '');
+const fbHTML = q => (q.fb ? `<div class="fb ${q.fb.c}">${q.fb.h}</div>` : '');
+const head = (rn, html) => `<div class="q-title">${rn ? `<span class="rn">${rn}.</span>` : ''}<span>${html}</span></div>`;
+const eqBalanced = () => { const side = a => a.map(s => (s.coef > 1 ? s.coef + ' ' : '') + s.html).join(' + '); return side(S.sp.slice(0, S.R)) + ' → ' + side(S.sp.slice(S.R)); };
+
+// ── Conversion factors, shared by the worked solutions and the set-up builder ──
+const Fx = (tv, ts, tu, bv, bs, bu, cap) => ({ k: 'f', tv, ts, tu, bv, bs, bu, cap });
+const flip = f => ({ k: 'f', tv: f.bv, ts: f.bs, tu: f.bu, bv: f.tv, bs: f.ts, bu: f.tu, cap: f.cap, err: f.err });
+function facToMol(i, f) {          // factors that take substance i from the form it is given in to moles
+    const s = S.sp[i], mm = Fx(1, '1', 'mol|' + i, s.M, s.M.toFixed(2), 'g|' + i, `molar mass of ${cf(s)}`);
+    if (f === 'g') return [mm];
+    if (f === 'vol') return [Fx(s.dens, f3(s.dens), 'g|' + i, 1, '1', 'mL|' + i, `density of ${cf(s)}`), mm];
+    if (f === 'sol') return [Fx(1, '1', 'Ls|' + i, 1000, '1000', 'mLs|' + i, '1 L = 1000 mL'), Fx(S.conc[i], f3(S.conc[i]), 'mol|' + i, 1, '1', 'Ls|' + i, `molarity of ${cf(s)}`)];
+    return [];
+}
+const facFromMol = (j, f) => facToMol(j, f).map(flip).reverse();
+const ratioF = (i, j) => Fx(S.sp[j].coef, String(S.sp[j].coef), 'mol|' + j, S.sp[i].coef, String(S.sp[i].coef), 'mol|' + i, 'mole ratio (coefficients)');
+const givenT = (key, amt) => ({ k: 'g', tv: Number(f3(amt)), ts: f3(amt), tu: key, cap: 'given' });
+const chain = (i, fi, key, amt, j, fj) => [givenT(key, amt), ...facToMol(i, fi), ...(i !== j ? [ratioF(i, j)] : []), ...facFromMol(j, fj)];
+function uH(u, struck) {           // a unit with its substance, in the substance's sphere color
+    const [t, i] = u.split('|'), s = S.sp[+i];
+    const lab = t === 'mL' ? `${volU(s)} ${s.html}` : t === 'mLs' ? `mL ${s.html}(aq)` : t === 'Ls' ? `L ${s.html}(aq)` : `${t} ${s.html}`;
+    return `<span class="${struck ? 'x' : ''}" style="color:${s.txt}">${lab}</span>`;
+}
+function evalTiles(T) {            // multiply the factors and cancel matching units, top against bottom
+    let val = 1; const tops = T.map(t => t.tu), bots = T.map(t => t.bu || null), cT = tops.map(() => false), cB = bots.map(() => false);
+    T.forEach(t => { val *= t.tv / (t.bv || 1); });
+    bots.forEach((b, j) => { if (!b) return; const i = tops.findIndex((u, ii) => u === b && !cT[ii]); if (i >= 0) { cT[i] = true; cB[j] = true; } });
+    return { val, cT, cB, topLeft: tops.filter((u, i) => !cT[i]), botLeft: bots.filter((b, j) => b && !cB[j]) };
+}
+function chainTable(T, o = {}) {   // the "railroad track" set-up on one line; an empty denominator is written as 1
+    const ev = evalTiles(T);
+    const h = `<div class="da-wrap"><div class="da">${T.map((t, p) => `<div class="fac"><div class="top">${t.ts} ${uH(t.tu, ev.cT[p])}</div><div class="bot">${t.bu ? `${t.bs} ${uH(t.bu, ev.cB[p])}` : '1'}</div>${o.caps ? `<div class="cap">${t.cap || ''}</div>` : ''}</div>`).join('')}</div></div>`;
+    return { h, ev };
+}
+const unitsLeft = ev => (ev.topLeft.length ? ev.topLeft.map(u => uH(u)).join(' · ') : '1') + (ev.botLeft.length ? ' <span style="color:#94a3b8">per</span> ' + ev.botLeft.map(u => uH(u)).join(' · ') : '');
+const tbl = (T, res) => chainTable(T, { caps: true }).h + `<div class="da-res">= <b>${res}</b></div><div class="sf">Units that appear on the top and the bottom cancel.</div>`;
+const pathOf = (i, f) => { const s = S.sp[i], x = s.html; return f === 'mol' ? [`mol ${x}`] : f === 'g' ? [`g ${x}`, `mol ${x}`] : f === 'vol' ? [`${volU(s)} ${x}`, `g ${x}`, `mol ${x}`] : [`mL ${x}(aq)`, `L ${x}(aq)`, `mol ${x}`]; };
+const road = (i, fi, j, fj) => `<b>${[...pathOf(i, fi), ...pathOf(j, fj).reverse()].join(' → ')}</b>`;
+const limIdx = () => (isLim() && S.R === 2 ? (S.lr >= 0 ? S.lr : 0) : (S.R === 1 ? 0 : S.given));       // the reactant the yield is calculated from
+function wantChain(k) {            // the intended set-up for a builder step
+    const bu = BU();
+    if (k === 'b1') return chain(0, form(0), fKey(0), S.amt[0], 1, form(1));
+    if (S.ptype === 'rev') return chain(S.tp, bu, bu + '|' + S.tp, S.target, S.given, form(S.given));
+    const li = limIdx(); return chain(li, form(li), fKey(li), S.amt[li], S.tp, bu);
+}
+
+// ── Balancing ──
+function balVals() { return S.sp.map((s, i) => { const v = String(S.bal.vals[i] ?? '').trim(); return v === '' ? 1 : (/^\d+$/.test(v) ? parseInt(v, 10) : NaN); }); }
+function balCounts(c) { const L = {}, Rr = {}; S.sp.forEach((s, i) => { const a = parseFormula(s.f), t = i < S.R ? L : Rr; for (const el in a) t[el] = (t[el] || 0) + c[i] * a[el]; }); return [L, Rr]; }
+function atomRows(c) { const [L, Rr] = balCounts(c); return `<table class="atoms"><tr><th>atom</th><th>reactant side</th><th>product side</th><th></th></tr>${Object.keys(L).map(el => `<tr><td><b>${el}</b></td><td>${L[el]}</td><td>${Rr[el] || 0}</td><td>${L[el] === Rr[el] ? '<span class="ok">✓</span>' : '<span class="no">✗</span>'}</td></tr>`).join('')}</table>`; }
+const atomTable = () => atomRows(balVals().map(v => (v >= 1 ? v : 0)));
+function balOrder() {              // a sensible order: elements locked inside compounds first, free elements last
+    const info = {}; S.sp.forEach(s => { const a = parseFormula(s.f), alone = Object.keys(a).length === 1; for (const el in a) { info[el] = info[el] || { n: 0, alone: null }; info[el].n++; if (alone) info[el].alone = s; } });
+    return Object.keys(info).map((el, i) => ({ el, i, ...info[el] })).sort((a, b) => (a.alone ? 1 : 0) - (b.alone ? 1 : 0) || a.n - b.n || a.i - b.i);
+}
+function balCard(rn) {
+    const b = S.bal, sp = S.sp, open = b.st === 'open';
+    const term = (s, i) => `<span class="bal-t"><input class="coef-in" data-bi="${i}" type="text" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(open ? (b.vals[i] ?? '') : s.coef)}" ${open ? '' : 'disabled'} aria-label="Coefficient of ${s.name}"><span>${s.html}</span></span>`;
+    return `<div class="q-card ${cardCls(b)}" data-step="bal">${head(rn, '<b>Balance the equation.</b> Type the smallest whole-number coefficients. An empty box counts as 1.')}
+        <div class="bal-eq">${sp.slice(0, S.R).map(term).join('<span class="op">+</span>')}<span class="op">→</span>${sp.slice(S.R).map((s, k) => term(s, S.R + k)).join('<span class="op">+</span>')}</div>
+        ${open ? '<div class="q-in"><button class="cp-btn b-blue" data-act="bal-check">CHECK</button></div>' : ''}${fbHTML(b)}<div id="bal-atoms">${open && (b.atoms || b.hints >= 3) ? atomTable() : ''}</div>${helpHTML('bal')}</div>`;
+}
+function checkBal() {
+    const b = S.bal, c = balVals(); if (b.st !== 'open') return;
+    if (c.some(v => !(v >= 1))) { b.fb = { c: 'info', h: 'Use whole numbers (1, 2, 3 …) for every coefficient.' }; return renderQA(); }
+    const [L, Rr] = balCounts(c), ok = Object.keys(L).every(el => L[el] === Rr[el]);
+    if (ok && c.every((v, i) => v === S.sp[i].coef)) {
+        b.tries++; b.st = 'correct'; tally(b, true); b.fb = { c: 'right', h: '✓ Balanced! These coefficients give the mole ratios for every calculation that follows.' };
+        renderStatic(); updateLive(); hold('bal'); return renderQA();
+    }
+    if (ok) { b.fb = { c: 'info', h: `The atoms balance, but these are not the smallest whole numbers. Divide every coefficient by ${c[0] / S.sp[0].coef}.` }; return renderQA(); }
+    b.tries++; b.atoms = true; tally(b, false);
+    b.fb = { c: 'warn', h: '✗ Not balanced yet. Use the atom count below: change one coefficient at a time until every row matches.' }; renderQA();
+}
+function balSolution() {
+    const sp = S.sp, ord = balOrder(), c = sp.map(s => s.coef);
+    const terms = (el, from, to) => sp.slice(from, to).map(s => [s, parseFormula(s.f)[el] || 0]).filter(x => x[1]).map(([s, n]) => `${s.coef} × ${n} <span class="sf">in ${s.html}</span>`).join(' + ');
+    const [L] = balCounts(c);
+    return `<div class="step-b"><b>1. Count the atoms</b> with every coefficient set to 1:${atomRows(sp.map(() => 1))}</div>
+        <div class="step-b"><b>2. Balance one element at a time.</b> A good order here is ${ord.map(o => `<b>${o.el}</b>`).join(' → ')}: start with elements that sit inside a single compound on each side, and leave any element that appears on its own${ord[ord.length - 1].alone ? ` (${ord[ord.length - 1].alone.html})` : ''} for last, because changing its coefficient disturbs nothing else.
+        <table class="atoms" style="margin-top:0.3rem"><tr><th>atom</th><th>reactant side</th><th>product side</th><th></th></tr>${ord.map(o => `<tr><td><b>${o.el}</b></td><td>${terms(o.el, 0, S.R)} = ${L[o.el]}</td><td>${terms(o.el, S.R, sp.length)} = ${L[o.el]}</td><td><span class="ok">✓</span></td></tr>`).join('')}</table></div>
+        <div class="step-b"><b>3. Check</b> that these are the smallest whole numbers: <span class="ans-hl">${eqBalanced()}</span></div>`;
+}
+
+// ── Checkpoints: intermediate values ──
+function cpFields(k) {
+    const sp = S.sp, Pr = sp[S.tp], rev = S.ptype === 'rev', out = [];
+    const mols = i => { if (form(i) === 'vol') out.push({ lab: `mass of ${sp[i].html}`, u: 'g', ans: S.amt[i] * sp[i].dens }); out.push({ lab: `moles of ${sp[i].html}`, u: 'mol', ans: toMol(i, S.amt[i]) }); };
+    if (k === 'cpMol') { if (rev) out.push({ lab: `moles of ${Pr.html} wanted`, u: 'mol', ans: S.target / Pr.M }); else if (isLim() && S.R === 2) { mols(0); mols(1); } else mols(limIdx()); }
+    else if (k === 'cpNeed') out.push({ lab: `${sp[1].html} needed to react with all of the ${sp[0].html}`, u: form(1) === 'sol' ? 'mL of solution' : fUnit(1), ans: fromMol(1, S.n0[0] * sp[1].coef / sp[0].coef) });
+    else if (rev) out.push({ lab: `moles of ${sp[S.given].html} needed`, u: 'mol', ans: S.n0[S.given] });
+    else out.push({ lab: `moles of ${Pr.html} that can form`, u: 'mol', ans: Pr.coef * S.xiMax });
+    return out;
+}
+const CP_ASK = { cpMol: () => '<b>Convert to moles.</b> The mole ratio only works with moles, so convert what you are given first.',
+                 cpNeed: () => '<b>Calculate it.</b> Multiply out the set-up you just built: tops multiplied together, divided by the bottoms.',
+                 cpProd: () => (S.ptype === 'rev' ? '<b>Moles of reactant.</b> Stop your set-up at moles: how many moles of reactant are needed?' : '<b>Moles of product.</b> Stop your set-up at moles: how many moles of product can form?') };
+function cpCard(k, rn) {
+    const q = Q[k], F = cpFields(k), open = q.st === 'open';
+    return `<div class="q-card ${cardCls(q)}" data-step="${k}">${head(rn, CP_ASK[k]())}${remind(k)}
+        ${F.map((f, i) => `<div class="q-in"><span class="cp-lab">${f.lab}</span><input class="num-in" data-cp="${k}" data-i="${i}" type="text" inputmode="decimal" autocomplete="off" placeholder="?" value="${esc(q.vals[i] ?? '')}" ${open ? '' : 'disabled'} aria-label="${f.lab.replace(/<[^>]+>/g, '')}"><span class="u">${f.u}</span>${q.ok[i] === true ? '<span class="ok">✓</span>' : q.ok[i] === false ? '<span class="no">✗</span>' : ''}</div>`).join('')}
+        ${open ? `<div class="q-in"><button class="cp-btn b-blue" data-act="cp-check" data-k="${k}">CHECK</button></div>` : ''}${fbHTML(q)}${helpHTML(k)}</div>`;
+}
+function checkCP(k) {
+    const q = Q[k], F = cpFields(k); if (q.st !== 'open') return; q.tries++;
+    q.ok = F.map((f, i) => { const pn = parseNum(q.vals[i] ?? ''); return pn ? near(pn.v, f.ans) : false; });
+    if (q.ok.every(Boolean)) { q.st = 'correct'; q.fb = { c: 'right', h: '✓ Correct.' }; hold(k); return renderQA(); }
+    q.fb = { c: 'warn', h: '✗ Check the value' + (F.length > 1 ? 's' : '') + ' marked ✗, then try again. The hint button below can help.' }; renderQA();
+}
+
+// ── Build-the-set-up: the student places the top and the bottom of every conversion factor ──
+const DIATOMIC = ['H2', 'N2', 'O2', 'Cl2', 'Br2'];
+function buildSpec(k) {
+    const sp = S.sp, R = S.R, bu = BU(), tp = S.tp, pkey = bu + '|' + tp, givens = [], chips = [];
+    const chip = (v, s, u) => { if (!chips.some(c => c.u === u && c.s === s)) chips.push({ v, s, u }); };
+    let routes, target, correct, goal, short;
+    if (k === 'b1') {
+        givens.push(givenT(fKey(0), S.amt[0]), givenT(fKey(1), S.amt[1])); routes = [chain(0, form(0), fKey(0), S.amt[0], 1, form(1))];
+        target = fKey(1); correct = fromMol(1, S.n0[0] * sp[1].coef / sp[0].coef);
+        goal = `Goal: how much ${cf(sp[1])} is needed to react with all of the ${cf(sp[0])}.`; short = `${sp[1].html} needed by the ${sp[0].html}`;
+    } else if (S.ptype === 'rev') {
+        const g = S.given; givens.push(givenT(pkey, S.target)); routes = [chain(tp, bu, pkey, S.target, g, form(g))];
+        target = fKey(g); correct = ansMain();
+        goal = `Goal: how much ${cf(sp[g])} is needed to make the ${cf(sp[tp])}.`; short = `${sp[g].html} needed`;
+    } else if (isLim() && R === 2) {
+        givens.push(givenT(fKey(0), S.amt[0]), givenT(fKey(1), S.amt[1])); routes = [0, 1].map(i => chain(i, form(i), fKey(i), S.amt[i], tp, bu));
+        target = pkey; correct = theo();
+        goal = `Goal: the theoretical yield of ${cf(sp[tp])}. Start from the limiting reagent.`; short = `theoretical yield of ${sp[tp].html}`;
+    } else {
+        const g = limIdx(); givens.push(givenT(fKey(g), S.amt[g])); routes = [chain(g, form(g), fKey(g), S.amt[g], tp, bu)];
+        target = pkey; correct = theo();
+        goal = `Goal: how much ${cf(sp[tp])} can form from the ${cf(sp[g])}.`; short = `${sp[tp].html} from the ${sp[g].html}`;
+    }
+    // every quantity the correct set-up needs …
+    routes.forEach(T => T.filter(t => t.k === 'f').forEach(f => { chip(f.tv, f.ts, f.tu); chip(f.bv, f.bs, f.bu); }));
+    // … plus the quantities behind the common mistakes
+    const used = [...new Set(chips.map(c => +c.u.split('|')[1]))];
+    for (const i of used) {
+        const s = sp[i];
+        if (chips.some(c => c.u === 'mol|' + i)) { chip(1, '1', 'mol|' + i); if (s.coef > 1) chip(s.coef, String(s.coef), 'mol|' + i); }
+        if (chips.some(c => c.u === 'g|' + i && Math.abs(c.v - s.M) < 1e-6)) {
+            const traps = [];
+            if (s.coef > 1) traps.push(s.M * s.coef);                                   // molar mass × coefficient
+            if (DIATOMIC.includes(s.f)) traps.push(s.M / 2);                           // atomic mass of a diatomic element
+            const o = used.find(j => j !== i && Math.abs(sp[j].M - s.M) > 0.5); if (o !== undefined) traps.push(sp[o].M);   // someone else's molar mass
+            traps.slice(0, 2).forEach(g => chip(g, g.toFixed(2), 'g|' + i));
+        }
+        if (chips.some(c => c.u === 'mLs|' + i)) chip(1, '1', 'mLs|' + i);            // molarity "per mL"
+    }
+    for (const i of used) for (const j of used)                                       // the other substance's coefficient, for a swapped mole ratio
+        if (i !== j && chips.some(c => c.u === 'mol|' + i) && sp[j].coef !== sp[i].coef && sp[j].coef !== 1) chip(sp[j].coef, String(sp[j].coef), 'mol|' + i);
+    return { givens, chips, used, target, correct, goal, short };
+}
+const qH = c => `${c.s} ${uH(c.u)}`;        // a quantity with its unit, e.g. "2.02 g H₂"
+// Is "top = bottom" a true statement? Returns null when it is, otherwise an explanation of the mistake.
+function pairCheck(top, bot) {
+    const sp = S.sp, [tu, ti] = top.u.split('|'), [bu_, bi] = bot.u.split('|'), i = +ti, j = +bi, close = (a, b) => Math.abs(a - b) <= 2e-3 * Math.abs(b) + 1e-9;
+    if (top.u === bot.u) return 'The top and the bottom are the same kind of quantity, so this factor would not change the unit. A conversion factor needs a <b>different</b> unit on top: the unit you are heading to.';
+    if (i !== j) {
+        if (tu === 'mol' && bu_ === 'mol') {
+            if (close(top.v / bot.v, sp[i].coef / sp[j].coef)) return null;
+            if (close(top.v / bot.v, sp[j].coef / sp[i].coef)) return `That mole ratio has the coefficients on the wrong substances. The balanced equation has ${sp[i].coef} ${sp[i].html} and ${sp[j].coef} ${sp[j].html}: each number stays with its own formula.`;
+            if (close(top.v, bot.v)) return `That ratio ignores the coefficients. The balanced equation says ${sp[i].coef} mol ${sp[i].html} for every ${sp[j].coef} mol ${sp[j].html}, not 1 to 1.`;
+            return `The mole ratio comes straight from the coefficients: ${sp[i].coef} mol ${sp[i].html} for every ${sp[j].coef} mol ${sp[j].html}.`;
+        }
+        return `${qH(top)} and ${qH(bot)} are amounts of two different substances, and they are not equal. The only bridge from one substance to another is the <b>mole ratio</b>: moles over moles. Get to moles first.`;
+    }
+    const s = sp[i], has = (a, b) => (tu === a && bu_ === b) || (tu === b && bu_ === a), val = u => (tu === u ? top.v : bot.v);
+    if (has('mol', 'g')) {
+        const g = val('g'), m = val('mol');
+        if (close(g / m, s.M)) return null;
+        if (s.coef > 1 && close(g, s.M) && close(m, s.coef)) return `A molar mass is always the mass of <b>1 mol</b>. The coefficient ${s.coef} does not belong in a molar-mass factor: coefficients appear only in the mole ratio.`;
+        if (s.coef > 1 && close(g / m, s.M * s.coef)) return `${(s.M * s.coef).toFixed(2)} g is the molar mass of ${s.html} multiplied by its coefficient. A molar mass is the mass of 1 mol, whatever the coefficient is.`;
+        if (DIATOMIC.includes(s.f) && close(g / m, s.M / 2)) return `${(s.M / 2).toFixed(2)} g is the mass of one mole of single ${s.f.replace('2', '')} atoms. ${s.html} is diatomic, so its molar mass is twice that.`;
+        const o = sp.findIndex((x, n) => n !== i && close(g / m, x.M));
+        if (o >= 0) return `${sp[o].M.toFixed(2)} g/mol is the molar mass of ${sp[o].html}, not of ${s.html}. Each substance has its own molar mass.`;
+        return `These two are not equal. One mole of ${s.html} has a mass equal to its molar mass: add up the atomic masses in the formula.`;
+    }
+    if (has('g', 'mL')) return close(val('g') / val('mL'), s.dens) ? null : `These two are not equal. The density of ${s.html} is ${f3(s.dens)} g for every 1 ${volU(s)}.`;
+    if (has('Ls', 'mLs')) return close(val('mLs') / val('Ls'), 1000) ? null : 'These two are not equal: 1 L is 1000 mL.';
+    if (has('mol', 'Ls')) return close(val('mol') / val('Ls'), S.conc[i]) ? null : `These two are not equal. A ${f3(S.conc[i])} M solution has ${f3(S.conc[i])} mol of ${s.html} in every 1 L.`;
+    if (has('mol', 'mLs')) return close(val('mol') / val('mLs'), S.conc[i] / 1000) ? null : `Molarity is moles per <b>liter</b> of solution, not per mL: ${f3(S.conc[i])} mol of ${s.html} is in 1 L (1000 mL).`;
+    if (has('mol', 'mL')) return `Volume and moles of ${s.html} are not linked directly. Use the density to get grams, then the molar mass to get moles.`;
+    return `${qH(top)} and ${qH(bot)} are not linked by a single conversion factor. Use one relationship at a time: density, molar mass, molarity or the mole ratio.`;
+}
+const colDone = (q, c) => c.t !== null && c.b !== null && !(q.err && c === q.cols[q.cols.length - 1] && q.err.slot);
+// the finished part of the set-up as a list of factors (the given amount first)
+function tilesOf(q, spec) {
+    if (q.given === null) return [];
+    return [spec.givens[q.given], ...q.cols.filter(c => colDone(q, c)).map(c => { const t = spec.chips[c.t], b = spec.chips[c.b]; return { k: 'f', tv: t.v, ts: t.s, tu: t.u, bv: b.v, bs: b.s, bu: b.u }; })];
+}
+function capOf(t) {         // what kind of factor this is
+    if (t.k === 'g') return 'given';
+    const [a, i] = t.tu.split('|'), [b, j] = t.bu.split('|'), s = S.sp[+i], pr = [a, b].sort().join();
+    return i !== j ? 'mole ratio (coefficients)' : pr === 'g,mol' ? `molar mass of ${cf(s)}` : pr === 'g,mL' ? `density of ${cf(s)}` : pr === 'Ls,mLs' ? '1 L = 1000 mL' : `molarity of ${cf(s)}`;
+}
+function buildTable(k, q, spec, live) {          // live: the open column and its two slots are shown
+    const cols = [];
+    if (q.given !== null) { const g = spec.givens[q.given]; cols.push({ t: { s: g.ts, u: g.tu, v: g.tv }, b: null, given: true }); }
+    q.cols.forEach((c, n) => cols.push({ t: c.t !== null ? spec.chips[c.t] : null, b: c.b !== null ? spec.chips[c.b] : null, n, open: live && n === q.cols.length - 1 && !colDone(q, c) }));
+    // cancel units: every finished bottom against one matching top
+    const cT = cols.map(() => false), cB = cols.map(() => false);
+    cols.forEach((c, j) => { if (!c.b || (c.open && q.err && q.err.slot === 'b')) return; const i = cols.findIndex((d, ii) => d.t && d.t.u === c.b.u && !cT[ii] && ii !== j); if (i >= 0) { cT[i] = true; cB[j] = true; } });
+    const cell = (c, row, p) => {
+        const x = row === 'top' ? c.t : c.b, slot = row === 'top' ? 't' : 'b';
+        if (c.given) return `<div class="${row}">${row === 'top' ? `${x.s} ${uH(x.u, cT[p])}` : '1'}</div>`;
+        const bad = c.open && q.err && q.err.slot === slot, act = c.open && q.slot === slot;
+        const cls = row + (c.open ? ' slot' : '') + (act ? ' act' : '') + (bad ? ' bad' : '') + (Q.anim === slot && c.open || Q.anim === 'col' + c.n ? ' pop' : '');
+        const attr = c.open ? ` data-act="b-slot" data-k="${k}" data-s="${slot}" title="${x ? 'Tap to clear this cell' : 'Tap to fill this cell next'}"` : '';
+        return `<div class="${cls}"${attr}>${x ? `${x.s} ${uH(x.u, row === 'top' ? cT[p] : cB[p])}` : (act ? '<span class="ask">?</span>' : '&nbsp;')}</div>`;
+    };
+    const caps = !live && q.st === 'revealed';
+    return `<div class="da-wrap"><div class="da">${cols.map((c, p) => `<div class="fac">${cell(c, 'top', p)}${cell(c, 'bot', p)}${caps ? `<div class="cap">${c.given ? 'given' : capOf({ k: 'f', tu: c.t.u, bu: c.b.u })}</div>` : ''}</div>`).join('')}</div></div>`;
+}
+function buildPrompt(q, spec, ev) {        // the green "current step" box under the table
+    if (q.given === null) return `<b>Start.</b> Tap the given amount you are starting from. It goes on top, over 1.`;
+    const col = q.cols[q.cols.length - 1], n = q.cols.length, top = col && col.t !== null ? spec.chips[col.t] : null, bot = col && col.b !== null ? spec.chips[col.b] : null;
+    if (!col || colDone(q, col)) return 'Check the message above, then use UNDO or CLEAR to fix the set-up.';
+    const goal = ` <span class="sf">Goal unit: ${uH(spec.target)}.</span>`;
+    if (q.slot === 'b') return top ? `<b>Conversion factor ${n}: the bottom.</b> Tap the quantity that is equal to ${qH(top)} and whose unit cancels ${unitsLeft(ev)}.` + goal
+                               : `<b>Conversion factor ${n}: the bottom.</b> The unit left on top is ${unitsLeft(ev)}. Tap the quantity that will <b>cancel</b> it: same unit, same substance. It goes on the bottom.` + goal;
+    return bot ? `<b>Conversion factor ${n}: the top.</b> What is <b>equal to</b> ${qH(bot)}? Tap it. Its unit is where the calculation heads next.` + goal
+               : `<b>Conversion factor ${n}: the top.</b> Tap the quantity for the top. Its unit is where the calculation heads next. Then fill the bottom.` + goal;
+}
+function trayHTML(k, q, spec) {
+    const sp = S.sp, started = q.given !== null;
+    if (!q.order) { q.order = spec.chips.map((c, i) => i); for (let i = q.order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [q.order[i], q.order[j]] = [q.order[j], q.order[i]]; } }
+    let h = `<div class="tray-g"><span class="tl">Given</span>${spec.givens.map((g, i) => `<button class="tile" data-act="b-given" data-k="${k}" data-c="${i}" ${started ? 'disabled' : ''}>${g.ts} ${uH(g.tu)}</button>`).join('')}</div>`;
+    for (const i of spec.used) h += `<div class="tray-g"><span class="tl" style="color:${sp[i].txt}">${sp[i].html}</span>${q.order.filter(c => +spec.chips[c].u.split('|')[1] === i).map(c => `<button class="tile" data-act="b-chip" data-k="${k}" data-c="${c}" ${started && q.st === 'open' ? '' : 'disabled'}>${qH(spec.chips[c])}</button>`).join('')}</div>`;
+    return `<div class="tray">${h}</div>`;
+}
+function bCard(k, rn) {
+    const q = Q[k], spec = buildSpec(k), open = q.st === 'open', T = tilesOf(q, spec), ev = evalTiles(T);
+    return `<div class="q-card ${open ? (q.err ? 'warn' : '') : cardCls(q)}" data-step="${k}">${head(rn, `<b>Build the set-up.</b> ${spec.goal}` + (open ? ' Fill the table one cell at a time: for each conversion factor, choose the bottom and the top yourself.' : ''))}${open ? remind(k) : ''}
+        ${buildTable(k, q, spec, open)}${T.length ? `<div class="da-res">= <b>? ${unitsLeft(ev)}</b></div>` : ''}
+        ${open ? (q.err ? `<div class="fb warn fade">✗ ${q.err.msg}${q.err.slot ? ' Tap a different quantity to replace it.' : ''}</div>` : '') + `<div class="fb step"><span class="lbl">CURRENT STEP</span>${buildPrompt(q, spec, ev)}</div>${trayHTML(k, q, spec)}
+            <div class="q-in"><button class="link-btn" data-act="b-undo" data-k="${k}">↶ undo the last factor</button><button class="link-btn" data-act="b-clear" data-k="${k}">clear the table</button></div>`
+          : q.st === 'correct' ? `<div class="fb right">✓ Set-up complete: every unit cancels except ${uH(spec.target)}. Keep this set-up in view: you will use it to calculate the number next.</div>` : ''}${helpHTML(k)}</div>`;
+}
+function setupMini(k, rn) {         // a finished set-up stays in view for the calculations that use it
+    const q = Q[k], spec = buildSpec(k), ev = evalTiles(tilesOf(q, spec));
+    return `<div class="mini setup"><div class="ms-h">${rn ? `<span class="rn">${rn}.</span>` : ''}<span>Your set-up (${spec.short}):</span><span class="mk">✓</span></div>${buildTable(k, q, spec, false)}<div class="da-res">= <b>? ${unitsLeft(ev)}</b></div></div>`;
+}
+function bPlace(k, ci, isGiven) {
+    const q = Q[k], spec = buildSpec(k); if (q.st !== 'open') return;
+    if (q.given === null) { if (!isGiven) return; q.given = ci; q.cols = [{ t: null, b: null }]; q.slot = 'b'; q.err = null; Q.anim = 'col0'; renderQA(); Q.anim = null; return; }
+    if (isGiven) return;
+    let col = q.cols[q.cols.length - 1];
+    if (!col || (colDone(q, col))) return;            // nothing open (the set-up needs UNDO or CLEAR)
+    const slot = q.slot; col[slot] = ci; q.err = null; Q.anim = slot;
+    const ev = evalTiles(tilesOf({ given: q.given, cols: q.cols.slice(0, -1), err: null }, spec)), top = col.t !== null ? spec.chips[col.t] : null, bot = col.b !== null ? spec.chips[col.b] : null;
+    if (bot && !ev.topLeft.includes(bot.u)) q.err = { slot: 'b', msg: `${uH(bot.u)} on the bottom does not cancel anything. The unit left on top so far is ${unitsLeft(ev)}, so the bottom of this factor must be that same unit, for the same substance.` + (ev.topLeft.some(u => u.split('|')[0] === bot.u.split('|')[0]) ? ' Check the substance.' : ' If this is the right relationship, it may be upside down.') };
+    else if (top && bot) { const m = pairCheck(top, bot); if (m) q.err = { slot, msg: m }; }
+    if (q.err) q.slot = q.err.slot;
+    else if (top && bot) {                              // a finished conversion factor
+        const all = evalTiles(tilesOf(q, spec)), fin = all.topLeft.length === 1 && all.topLeft[0] === spec.target && !all.botLeft.length;
+        if (fin && near(all.val, spec.correct)) { q.st = 'correct'; Q.hold = k; }
+        else if (fin) q.err = { slot: null, msg: k === 'b2' && isLim() && S.R === 2 && S.lr >= 0 ? `The units cancel, but you started from ${S.sp[1 - S.lr].html}, which is in excess. The limiting reagent sets the yield, so start from it instead. Press CLEAR to start again.` : 'The units cancel, but this is not the amount the question asks for. Press CLEAR and check which given amount to start from.' };
+        else { q.cols.push({ t: null, b: null }); q.slot = 'b'; Q.anim = 'col' + (q.cols.length - 1); }
+    } else q.slot = top ? 'b' : 't';
+    renderQA(); Q.anim = null;
+}
+function bSlot(k, slot) {           // choose which cell of the open factor to fill next (tapping a filled cell clears it)
+    const q = Q[k], col = q.cols[q.cols.length - 1]; if (q.st !== 'open' || !col || (colDone(q, col))) return;
+    col[slot] = null; q.slot = slot; if (q.err && q.err.slot) q.err = null; renderQA();
+}
+function bUndo(k) {
+    const q = Q[k]; if (q.st !== 'open') return; q.err = null;
+    const col = q.cols[q.cols.length - 1];
+    if (col && (col.t !== null || col.b !== null)) { col.t = col.b = null; }
+    else if (q.cols.length > 1) { q.cols.pop(); const p = q.cols[q.cols.length - 1]; p.t = p.b = null; }
+    else { q.given = null; q.cols = []; }
+    q.slot = 'b'; renderQA();
+}
+function bFill(k) {                 // the worked answer: place the intended set-up
+    const q = Q[k], spec = buildSpec(k), want = wantChain(k), find = (v, u) => spec.chips.findIndex(c => c.u === u && Math.abs(c.v - v) < 1e-9);
+    q.given = Math.max(0, spec.givens.findIndex(g => g.tu === want[0].tu)); q.err = null;
+    q.cols = want.slice(1).map(f => ({ t: find(f.tv, f.tu), b: find(f.bv, f.bu) }));
+}
+
+// ── Graded questions ──
+function lrCard(rn) {
+    const q = Q.lr, sp = S.sp, dis = q.st !== 'open';
+    const opt = (v, label) => `<button class="opt ${q.sel === v ? 'sel' : ''} ${dis && S.lr === v ? 'ans' : ''}" data-act="lr-opt" data-v="${v}" ${dis ? 'disabled' : ''}>${label}</button>`;
+    return `<div class="q-card ${cardCls(q)}" data-step="lr">${head(rn, 'Which reactant is the <b>limiting reagent</b>?')}${remind('lr')}
+        <div class="q-opts">${sp.map((s, i) => opt(i, dotHTML(s) + `<span>${s.html}</span>`)).join('')}${opt(-1, 'There is no limiting reagent.')}</div>
+        ${dis ? '' : `<div class="q-in"><button class="cp-btn b-blue" data-act="lr-check" ${q.sel === null ? 'disabled' : ''}>CHECK</button></div>`}${fbHTML(q)}${helpHTML('lr')}</div>`;
+}
+// What a step needs from earlier in the problem, repeated so nobody has to scroll back.
+function remind(k) {
+    const sp = S.sp, bu = BU(), lim2 = isLim() && S.R === 2, parts = [];
+    if (k === 'py') parts.push(`Theoretical yield (your earlier answer): <b>${f3(theo())} ${bu} ${sp[S.tp].html}</b>`);
+    else if (k === 'lr') {
+        parts.push(`Available: ${givensHTML().replace(' · ', ' and ')}`);
+        parts.push(`Needed: <b>${f3(fromMol(1, S.n0[0] * sp[1].coef / sp[0].coef))} ${aLab(1)}</b> to react with all of the ${sp[0].html}`);
+    } else {
+        parts.push(givensHTML());
+        if (lim2 && ['b2', 'cpProd', 'ty', 'ex'].includes(k)) parts.push(S.lr === -1 ? 'No limiting reagent (exact amounts)' : `Limiting reagent: <b>${sp[S.lr].html}</b>`);
+        if (k === 'ty' && S.unit !== 'mol') parts.push(S.ptype === 'rev' ? `You found <b>${f3(S.n0[S.given])} mol ${sp[S.given].html}</b>` : `You found <b>${f3(sp[S.tp].coef * S.xiMax)} mol ${sp[S.tp].html}</b>`);
+    }
+    return `<div class="remind"><span class="lbl">${k === 'py' || k === 'lr' ? 'REMINDER' : 'GIVEN'}</span><span>${parts.join('<br>')}</span></div>`;
+}
+const numIn = (id, q, dis, label) => `<input class="num-in" id="${id}" type="text" inputmode="decimal" autocomplete="off" placeholder="?" value="${esc(q.val)}" ${dis ? 'disabled' : ''} aria-label="${label}">`;
+function tyCard(rn) {
+    const q = Q.ty, sp = S.sp, R = S.R, Pr = sp[S.tp], bu = BU(), dis = q.st !== 'open', np = sp.length - R, word = bu === 'g' ? 'grams' : 'moles';
+    const pick = np > 1 && S.ptype !== 'rev' && !dis && !resolved('b2') ? `<select data-act="tp" aria-label="Product">${sp.slice(R).map((s, k) => `<option value="${R + k}" ${R + k === S.tp ? 'selected' : ''}>${s.uni} (${s.name})</option>`).join('')}</select>` : Pr.html;
+    let ask, unit = `${bu} ${Pr.html}`;
+    if (S.ptype === 'rev') {
+        const g = S.given, A = sp[g], f = form(g), tail = ` to make <b>${f3(S.target)} ${bu} of ${Pr.html}</b>?` + (R === 2 ? ` The ${sp[1 - g].html} is in excess.` : '');
+        ask = (f === 'vol' ? `What volume of ${A.html} (density ${f3(A.dens)} g/${volU(A)}) is <b>needed</b>` : f === 'sol' ? `What volume of ${f3(S.conc[g])} M ${A.html} solution is <b>needed</b>` : `How many ${f === 'g' ? 'grams' : 'moles'} of ${A.html} are <b>needed</b>`) + tail;
+        unit = aLab(g);
+    } else if (S.ptype === 'single' && R === 2) ask = `How many ${word} of ${pick} can form from <b>${amtOf(S.given, S.amt[S.given])}</b>? The ${sp[1 - S.given].html} is in excess.`;
+    else if (S.ptype === 'single') ask = `How many ${word} of ${pick} can form from <b>${amtOf(0, S.amt[0])}</b>?`;
+    else ask = `What is the <b>theoretical yield</b> of ${pick}?`;
+    return `<div class="q-card ${cardCls(q)}" data-step="ty">${head(rn, ask)}${remind('ty')}
+        <div class="q-in">${numIn('in-ty', q, dis, 'Your answer')}<span class="u">${unit}</span>${dis ? '' : `<button class="cp-btn b-blue" data-act="ty-check">CHECK</button>`}<span class="sf">3 significant figures</span></div>${fbHTML(q)}${helpHTML('ty')}</div>`;
+}
+function exCard(rn) {
+    const q = Q.ex, sp = S.sp, e = exIdx(), E = sp[e], dis = q.st !== 'open';
+    return `<div class="q-card ${cardCls(q)}" data-step="ex">${head(rn, `How much ${E.html}${form(e) === 'sol' ? ' solution' : ''} is <b>left over</b> (unreacted) when the reaction is complete? You started with ${amtOf(e, S.amt[e])}.`)}${remind('ex')}
+        <div class="q-in">${numIn('in-ex', q, dis, 'Amount left over')}<span class="u">${aLab(e)}</span>${dis ? '' : `<button class="cp-btn b-blue" data-act="ex-check">CHECK</button>`}<span class="sf">round after subtracting</span></div>${fbHTML(q)}${helpHTML('ex')}</div>`;
+}
+function pyCard(rn) {
+    const q = Q.py, Pr = S.sp[S.tp], bu = BU(), dis = q.st !== 'open';
+    return `<div class="q-card ${cardCls(q)}" data-step="py">${head(rn, 'The reaction stopped before the limiting reagent was used up.')}
+        <div class="given">Actual yield: <b>${actualStr()} ${bu} ${Pr.html}</b></div>${remind('py')}
+        <div class="q-title"><span>What is the <b>percent yield</b>?</span></div>
+        <div class="q-in">${numIn('in-py', q, dis, 'Percent yield')}<span class="u">%</span>${dis ? '' : `<button class="cp-btn b-blue" data-act="py-check">CHECK</button>`}<span class="sf">3 significant figures</span></div>${fbHTML(q)}${helpHTML('py')}</div>`;
+}
+function runCard(rn) {
+    const going = S.phase === 'running' || S.phase === 'paused';
+    return `<div class="q-card" data-step="run">${head(rn, going ? 'The reaction is running. Watch the spheres and follow the amounts on the graph.' : '<b>Run the reaction</b> to check your prediction against the spheres and the graph.')}
+        ${going ? '' : `<div class="q-in"><button class="run-btn" data-act="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> RUN THE REACTION</button></div>`}</div>`;
+}
+const CARD = { bal: balCard, cpMol: r => cpCard('cpMol', r), b1: r => bCard('b1', r), cpNeed: r => cpCard('cpNeed', r), lr: lrCard, b2: r => bCard('b2', r), cpProd: r => cpCard('cpProd', r), ty: tyCard, ex: exCard, run: runCard, py: pyCard };
+const ITEM_T = {       // short name of each step, used for folded lines and the NEXT STEP bar
+    bal: () => 'Balance the equation', cpMol: () => 'Convert to moles', b1: () => 'Build the set-up that compares the two reactants',
+    cpNeed: () => `Calculate how much ${S.sp[1].html} is needed`, lr: () => 'Decide which reactant is the limiting reagent',
+    b2: () => (S.ptype === 'rev' ? 'Build the set-up for the reactant needed' : 'Build the set-up for the amount of product'),
+    cpProd: () => (S.ptype === 'rev' ? 'Calculate the moles of reactant' : 'Calculate the moles of product'),
+    ty: () => (S.ptype === 'rev' ? 'Calculate how much reactant is needed' : S.ptype === 'single' ? 'Calculate how much product can form' : 'Calculate the theoretical yield'),
+    ex: () => 'Calculate how much of the excess reactant is left over', run: () => 'Run the reaction', py: () => 'Calculate the percent yield',
+};
+const DONE_T = {       // what a finished step folds down to
+    bal: () => eqBalanced(), cpMol: () => cpFields('cpMol').map(f => `${f3(f.ans)} ${f.u}`).join(', '), b1: () => 'set-up built', b2: () => 'set-up built',
+    cpNeed: () => `${f3(cpFields('cpNeed')[0].ans)} ${aLab(1)} needed`, lr: () => (S.lr === -1 ? 'no limiting reagent' : `${S.sp[S.lr].html} is limiting`),
+    cpProd: () => `${f3(cpFields('cpProd')[0].ans)} mol`, ty: () => (S.ptype === 'rev' ? `${f3(ansMain())} ${aLab(S.given)}` : `${f3(theo())} ${BU()} ${S.sp[S.tp].html}`),
+    ex: () => (S.lr === -1 ? 'nothing is left over' : `${f3(ansEx())} ${aLab(exIdx())} left over`), run: () => 'reaction run', py: () => `${f3(pctCorrect())} %`,
+};
+
+// ── Hints and worked solutions, shown under the step they belong to ──
+const MM_KEYS = ['cpMol', 'cpNeed', 'cpProd', 'ty', 'ex'];
+const HINTS = {
+    bal: () => { const o = balOrder(), last = o[o.length - 1]; return [
+        'Atoms are conserved: every element needs the same number of atoms on both sides. Change only the coefficients in front of the formulas, never the subscripts inside them.',
+        o.length > 1 ? `Balance one element at a time. Start with <b>${o[0].el}</b>` + (last.alone ? ` and leave <b>${last.el}</b> for last: it appears on its own as ${last.alone.html}, so changing that coefficient disturbs nothing else.` : ', then work through the others.') : 'Count the atoms of the element on each side and choose coefficients that make them equal.',
+        'Use the atom count that now appears under the equation. It updates as you type, so change one coefficient at a time until every row matches.'];
+    },
+    cpMol: () => {
+        const a = [], f = S.ptype === 'rev' ? 'g' : form(limIdx());
+        if (S.unit === 'vol') a.push('<b>Density</b> links volume and mass: mass = volume × density. Do that first for anything measured by volume.');
+        if (S.unit === 'sol') a.push('<b>Molarity</b> is moles of solute per liter of solution: moles = molarity × liters. Convert mL to L first.');
+        a.push('Moles = mass ÷ molar mass. Add up the atomic masses in the formula to get the molar mass (or press SHOW MOLAR MASSES).');
+        if (S.ptype !== 'rev') a.push(`Road map: <b>${pathOf(limIdx(), f).join(' → ')}</b>.`);
+        return a;
+    },
+    b1: () => [`You are heading from ${amtOf(0, S.amt[0])} to ${fUnit(1)} of ${S.sp[1].html}${form(1) === 'sol' ? ' solution' : ''}. Road map: ${road(0, form(0), 1, form(1))}.`,
+        'Start with the given amount over 1. For each conversion factor, fill the <b>bottom</b> first with the unit you want to cancel, then put on <b>top</b> the quantity that is equal to it.',
+        'A molar mass belongs to one substance and is always for 1 mol. The coefficients from the balanced equation appear only in the mole ratio.'],
+    cpNeed: () => ['Multiply the numbers on the top of your set-up together, then divide by each number on the bottom.', `Road map: ${road(0, form(0), 1, form(1))}.`],
+    lr: () => { const need = fromMol(1, S.n0[0] * S.sp[1].coef / S.sp[0].coef), u = fUnit(1); return [
+        'The <b>limiting reagent</b> is the reactant that runs out first. It is not always the one with the smaller amount.',
+        `All of the ${S.sp[0].html} needs ${f3(need)} ${u} of ${S.sp[1].html}. You have ${f3(S.amt[1])} ${u}. Is that enough?`,
+        `If you have <b>less</b> ${S.sp[1].html} than is needed, ${S.sp[1].html} runs out first. If you have <b>more</b> than is needed, ${S.sp[1].html} is in excess and ${S.sp[0].html} is limiting.`]; },
+    b2: () => { const rev = S.ptype === 'rev', li = limIdx(); return [
+        rev ? `This is a reverse problem: start from the product you want and head to the reactant. Road map: ${road(S.tp, BU(), S.given, form(S.given))}.`
+            : `${isLim() && S.R === 2 ? 'Start from the limiting reagent. ' : ''}Road map: ${road(li, form(li), S.tp, BU())}.`,
+        'For each conversion factor, fill the <b>bottom</b> first with the unit you want to cancel, then put on <b>top</b> the quantity that is equal to it. In the mole ratio, the substance you are heading <b>to</b> goes on top.',
+        'A molar mass belongs to one substance and is always for 1 mol. The coefficients from the balanced equation appear only in the mole ratio.']; },
+    cpProd: () => ['Use only the first part of your set-up: stop as soon as the unit is moles of the substance you are heading to.', 'Multiply the tops together and divide by the bottoms.'],
+    ty: () => ['Multiply out the whole set-up you built: tops multiplied together, divided by the bottoms.', BU() === 'g' && S.ptype !== 'rev' ? 'You already have the moles of product. One more factor, the molar mass of the product, turns moles into grams.' : 'Check that the unit left at the end is the unit the question asks for.'],
+    ex: () => { const e = exIdx(); return ['<b>Excess left over = starting amount − amount that reacted.</b>', `Use the limiting reagent (${S.sp[S.lr].html}) to find how much ${S.sp[e].html} reacts, in the same units it was given in.`, 'Keep an extra digit in the amount that reacted and round only after you subtract.']; },
+    py: () => ['<b>Percent yield = (actual yield ÷ theoretical yield) × 100.</b>', 'The theoretical yield is the answer you calculated before running the reaction. The actual yield is the amount reported above.'],
+};
+const SOLN = {
+    bal: balSolution,
+    cpMol: () => {
+        const sp = S.sp, Pr = sp[S.tp], one = i => { const f = form(i), T = [givenT(fKey(i), S.amt[i]), ...facToMol(i, f)]; return tbl(T, `${f3(toMol(i, S.amt[i]))} mol ${cf(sp[i])}`) + (f === 'vol' ? '<div class="sf">Density first (volume → mass), then molar mass (mass → moles).</div>' : f === 'sol' ? '<div class="sf">mL → L, then molarity (L → moles).</div>' : ''); };
+        if (S.ptype === 'rev') return tbl([givenT('g|' + S.tp, S.target), ...facToMol(S.tp, 'g')], `${f3(S.target / Pr.M)} mol ${cf(Pr)}`);
+        return isLim() && S.R === 2 ? one(0) + one(1) : one(limIdx());
+    },
+    b1: () => 'Read the chain from left to right: each factor cancels the unit in front of it, and the last unit standing is the one you want.',
+    b2: () => 'Read the chain from left to right: each factor cancels the unit in front of it, and the last unit standing is the one you want.',
+    cpNeed: () => tbl(wantChain('b1'), `${f3(cpFields('cpNeed')[0].ans)} ${aLab(1, cf)} needed`),
+    lr: () => { const sp = S.sp, A = sp[0], B = sp[1], lr = S.lr, need = fromMol(1, S.n0[0] * B.coef / A.coef), have = S.amt[1];
+        return `<div class="cmp"><div><small>${cf(B)} needed</small><b>${f3(need)} ${fUnit(1)}</b></div><div><small>${cf(B)} available</small><b>${f3(have)} ${fUnit(1)}</b></div></div>` +
+            (lr === 1 ? `You have <b>less</b> ${cf(B)} than the ${cf(A)} needs, so the ${cf(B)} runs out first: <span class="ans-hl">${cf(B)} is the limiting reagent</span>. When it is gone the reaction stops, and some ${cf(A)} is left over (in excess).`
+           : lr === 0 ? `You have <b>more</b> ${cf(B)} than the ${cf(A)} needs, so ${cf(B)} is in excess. The ${cf(A)} runs out first: <span class="ans-hl">${cf(A)} is the limiting reagent</span>.`
+                      : `You have <b>exactly</b> the amount of ${cf(B)} that the ${cf(A)} needs, so <span class="ans-hl">there is no limiting reagent</span>. The reactants are in the stoichiometric ratio and run out together.`); },
+    cpProd: () => { const sp = S.sp; if (S.ptype === 'rev') return tbl(chain(S.tp, BU(), BU() + '|' + S.tp, S.target, S.given, 'mol'), `${f3(S.n0[S.given])} mol ${cf(sp[S.given])}`);
+        const li = limIdx(); return tbl(chain(li, form(li), fKey(li), S.amt[li], S.tp, 'mol'), `${f3(sp[S.tp].coef * S.xiMax)} mol ${cf(sp[S.tp])}`); },
+    ty: () => { const sp = S.sp, Pr = sp[S.tp], bu = BU();
+        if (S.ptype === 'rev') return tbl(wantChain('b2'), `${f3(ansMain())} ${aLab(S.given, cf)}`) + (S.R === 2 ? `<div class="sf" style="margin-top:0.3rem">This assumes there is enough ${sp[1 - S.given].html} (it is in excess).</div>` : '');
+        return tbl(wantChain('b2'), `${f3(theo())} ${bu} ${cf(Pr)}`) + `<div style="margin-top:0.35rem">This is the most product the mixture can make: <span class="ans-hl">${f3(theo())} ${bu} ${cf(Pr)}</span></div>`; },
+    ex: () => { const sp = S.sp, li = S.lr, e = 1 - li, L = sp[li], E = sp[e], used = fromMol(e, S.n0[li] * E.coef / L.coef), u = fUnit(e), f4 = x => String(Number(x.toPrecision(4)));
+        return `<div>The ${cf(E)} is in excess, so only part of it reacts. First find how much reacts with all of the ${cf(L)}:</div>` + tbl(chain(li, form(li), fKey(li), S.amt[li], e, form(e)), `${f4(used)} ${aLab(e, cf)} reacted`) +
+            `<div style="margin-top:0.35rem">left over = started with − reacted = ${f3(S.amt[e])} ${u} − ${f4(used)} ${u} = <span class="ans-hl">${f3(ansEx())} ${aLab(e, cf)}</span></div><div class="sf" style="margin-top:0.25rem">Keep an extra digit in the amount that reacted, and round only after you subtract.</div>`; },
+    py: () => { const Pr = S.sp[S.tp], bu = BU(); return `percent yield = <span class="frac"><span>actual yield</span><span>theoretical yield</span></span> × 100 = <span class="frac"><span>${actualStr()} ${bu} ${cf(Pr)}</span><span>${f3(theo())} ${bu} ${cf(Pr)}</span></span> × 100 = <span class="ans-hl">${f3(pctCorrect())} %</span><div class="sf" style="margin-top:0.3rem">The units cancel, so a percent yield has no units.</div>`; },
+};
+function helpHTML(k) {
+    const q = qOf(k), list = HINTS[k] ? HINTS[k]() : [], open = q.st === 'open', mm = S.unit !== 'mol' && MM_KEYS.includes(k);
+    let h = '';
+    if (open) h += `<div class="q-in help-row"><button class="cp-btn o-yellow" data-act="hint" data-k="${k}" ${q.hints >= list.length ? 'disabled' : ''}>💡 HINT (${Math.min(q.hints, list.length)}/${list.length})</button>${mm && !S.mmShown ? '<button class="cp-btn o-emerald" data-act="mm">SHOW MOLAR MASSES</button>' : ''}<button class="cp-btn o-pink" data-act="show" data-k="${k}">${k === 'bal' ? 'SHOW THE COEFFICIENTS' : 'SHOW ME THE STEPS'}</button></div>`;
+    for (let i = 0; i < Math.min(q.hints, list.length); i++) h += `<div class="hint"><b>Hint ${i + 1}.</b> ${list[i]}</div>`;
+    if (mm && S.mmShown) h += `<div class="hint"><b>Molar masses (g/mol)</b><table class="mm-table">${S.sp.map(s => `<tr><td>${dotHTML(s)} ${s.html}</td><td>${s.name}</td><td>${s.M.toFixed(2)}</td></tr>`).join('')}</table></div>`;
+    if (q.st === 'revealed') h += `<div class="worked"><div class="sol-h">WORKED SOLUTION</div><div class="step-b">${SOLN[k]()}</div></div>`;
+    if (Q.hold === k) h += `<div class="q-in"><button class="cp-btn b-blue cont" data-act="next">CONTINUE →</button></div>`;
+    return h;
+}
+function showSteps(k) {
+    const q = qOf(k); if (q.st !== 'open') return;
+    q.st = 'revealed'; q.fb = null; if (MAIN.includes(k)) SC.streak = 0;
+    if (k === 'bal') { renderStatic(); updateLive(); }
+    else if (k === 'b1' || k === 'b2') bFill(k);
+    else if (k.startsWith('cp')) { q.vals = cpFields(k).map(f => f3(f.ans)); q.ok = q.vals.map(() => true); }
+    else if (k === 'lr') q.sel = S.lr; else if (k === 'ty') q.val = f3(ansMain()); else if (k === 'ex') q.val = f3(ansEx()); else if (k === 'py') q.val = f3(pctCorrect());
+    Q.hold = k; renderQA(true);
+}
+
+let grpKey = '', lastCur = null;
+function renderQuestions() {
+    const box = $('questions'); if (!S.pick.rxn) { box.innerHTML = ''; grpKey = ''; return; }
+    const G_ = groups(), key = G_.map(g => g.id).join(',') + '|' + S.idx + '|' + S.ptype + '|' + S.unit;
+    if (key !== grpKey) {
+        grpKey = key; lastCur = null;
+        box.innerHTML = G_.map(g => `<div class="grp" data-g="${g.id}"><button class="grp-h" data-act="peek" data-g="${g.id}"></button><div class="grp-body"><div class="grp-in"><div class="grp-pad"></div></div></div></div>`).join('') + '<div id="end-card"></div>';
+    }
+    const cur = S.stage === 3 ? curKey() : null;
+    G_.forEach((g, gi) => {
+        const el = box.querySelector(`.grp[data-g="${g.id}"]`), isCur = g.items.includes(cur), done = !isCur && g.items.every(resolved), open = isCur || (done && Q.peek === g.id);
+        el.className = 'grp' + (open ? ' open' : '') + (done ? ' done' : isCur ? ' cur' : ' locked');
+        el.querySelector('.grp-h').innerHTML = `<span class="lt">${String.fromCharCode(65 + gi)}.</span><span class="gt">${g.title}</span><span class="gs">${done ? DONE_T[g.items[g.items.length - 1]]() : ''}</span><span class="mk">${done ? '✓' : isCur ? '' : '🔒'}</span>`;
+        const multi = g.items.length > 1;
+        el.querySelector('.grp-pad').innerHTML = !(open || done) ? '' : g.items.map((k, ii) => {
+            const rn = multi ? ROMAN[ii] : '';
+            if (k === cur) return CARD[k](rn);
+            if (resolved(k) && (k === 'b1' || k === 'b2') && isCur) return setupMini(k, rn);
+            if (resolved(k)) return `<div class="mini done">${rn ? `<span class="rn">${rn}.</span>` : ''}<span>${ITEM_T[k]()}: <b>${DONE_T[k]()}</b></span><span class="mk">✓</span></div>`;
+            return `<div class="mini">${rn ? `<span class="rn">${rn}.</span>` : ''}<span>${ITEM_T[k]()}</span><span class="mk">🔒</span></div>`;
+        }).join('');
+    });
+    const fin = S.stage === 3 && cur === null && S.phase === 'done';
+    $('end-card').innerHTML = fin ? `<div class="q-card right"><div class="q-title"><span><b>✓ Problem complete.</b> Use the highlight buttons on the right to explore the result, or start another problem.</span></div>
+        <div class="q-in"><button class="cp-btn b-blue" id="btn-new" data-act="new-same">🎲 NEW RANDOM PROBLEM (same type and level)</button><button class="cp-btn b-gray" data-act="new-choose">CHOOSE A DIFFERENT PROBLEM</button></div></div>` : '';
+    if (cur !== lastCur) { const c = cur && box.querySelector(`[data-step="${cur}"]`); if (c) c.classList.add('enter'); lastCur = cur; }
+}
+// Shrink a wide dimensional-analysis table so every conversion factor stays in view.
+function fitTables() {          // shrink a long set-up to fit on one line; wrap only if it would become too small to read
+    document.querySelectorAll('.da-wrap').forEach(w => {
+        const t = w.firstElementChild; t.style.zoom = ''; t.classList.remove('wrap'); if (!w.clientWidth) return;
+        const ratio = w.clientWidth / t.offsetWidth; if (ratio >= 1) return;
+        if (ratio >= 0.66) t.style.zoom = (ratio * 0.985).toFixed(3); else { t.classList.add('wrap'); t.style.zoom = '0.9'; }
+    });
+}
+function renderQA(scroll) { renderSections(); renderQuestions(); fitTables(); updateUI(scroll); }
+
+function checkLR() {
+    const q = Q.lr, sp = S.sp; if (q.sel === null || q.st !== 'open') return; q.tries++;
+    if (q.sel === S.lr) { q.st = 'correct'; tally(q, true); q.fb = { c: 'right', h: S.lr === -1 ? '✓ Correct! The reactants are present in exactly the stoichiometric ratio, so they run out together.' : `✓ Correct! ${sp[S.lr].html} runs out first, so it limits how much product can form.` }; hold('lr'); return renderQA(); }
+    let m = '✗ Not quite. '; tally(q, false);
+    if (q.sel >= S.R) m += `${sp[q.sel].html} is a <b>product</b>: the reaction makes it, so it cannot run out. The limiting reagent is always one of the reactants.`;
+    else if (q.sel === -1) m += 'One of the reactants does run out before the other. Compare the amount needed with the amount you have.';
+    else if (S.lr >= 0 && form(0) === form(1) && S.amt[q.sel] < S.amt[S.lr]) m += 'The limiting reagent is not always the one with the smaller amount. The mole ratio in the balanced equation matters too.';
+    else m += `Compare how much ${sp[1].html} is needed to react with all of the ${sp[0].html} with how much ${sp[1].html} you actually have.`;
+    q.fb = { c: 'warn', h: m }; renderQA();
+}
+function readNum(q, id, what) {
+    const el = $(id); if (el) q.val = el.value;
+    const pn = parseNum(q.val); if (!pn) { q.fb = { c: 'info', h: `Type a number for ${what}.` }; renderQA(); return null; }
+    q.tries++; return pn;
+}
+function checkTY() {
+    const q = Q.ty, sp = S.sp, Pr = sp[S.tp], bu = BU(), rev = S.ptype === 'rev'; if (q.st !== 'open') return;
+    const pn = readNum(q, 'in-ty', rev ? 'the amount needed' : 'the amount of product'); if (!pn) return;
+    const v = pn.v, c = ansMain();
+    if (near(v, c)) {
+        q.st = 'correct'; tally(q, true);
+        q.fb = { c: 'right', h: (rev ? `✓ Correct! You need ${f3(c)} ${aLab(S.given)}.` : `✓ Correct! ${S.ptype === 'single' ? 'The reaction can make' : 'The theoretical yield is'} ${f3(c)} ${bu} ${Pr.html}.`) + (sigOK(pn.str) ? '' : ` Remember to report 3 significant figures: ${f3(c)}.`) };
+        hold('ty'); return renderQA();
+    }
+    let m = ''; tally(q, false);
+    if (rev) {
+        const g = S.given, nT = S.n0[g] / sp[g].coef * Pr.coef;
+        if (form(g) !== 'mol' && near(v, S.n0[g])) m = `That looks like <b>moles</b> of ${sp[g].html}. The question asks for ${fUnit(g)}, so there is more converting to do.`;
+        else if (sp[g].coef !== Pr.coef && near(v, fromMol(g, nT * Pr.coef / sp[g].coef))) m = `Your mole ratio looks upside down. You are heading to ${sp[g].html}, so it goes on top; ${Pr.html} goes on the bottom.`;
+        else if (sp[g].coef !== Pr.coef && near(v, fromMol(g, nT))) m = `Check the mole ratio. The balanced equation says ${sp[g].coef} mol ${sp[g].html} gives ${Pr.coef} mol ${Pr.html}, not 1 to 1.`;
+        else if (form(g) === 'vol' && near(v, S.n0[g] * sp[g].M)) m = `That is the <b>mass</b> of ${sp[g].html} needed. Use the density to turn grams into ${volU(sp[g])}.`;
+        else if (form(g) === 'sol' && near(v, S.n0[g] / S.conc[g])) m = 'That is the volume in <b>liters</b>. The question asks for mL.';
+    } else {
+        const other = isLim() && S.R > 1 && S.lr >= 0 ? 1 - S.lr : -1, idxs = isLim() ? sp.slice(0, S.R).map((s, i) => i) : [limIdx()];
+        if (other >= 0 && near(v, prodFrom(other))) m = `That is how much ${Pr.html} the ${sp[other].html} could make if all of it reacted. But ${sp[other].html} is in excess, so the reaction stops before then.`;
+        else if (bu === 'g' && near(v, Pr.coef * S.xiMax)) m = `That looks like <b>moles</b> of ${Pr.html}. The question asks for grams, so there is one more conversion to do.`;
+        else {
+            for (let j = S.R; j < sp.length && !m; j++) if (j !== S.tp && near(v, toU(j, sp[j].coef * S.xiMax, bu))) m = `That is the amount of ${sp[j].html}. This question asks about ${Pr.html}.`;
+            for (const i of idxs) {
+                if (m) break;
+                if (sp[i].coef !== Pr.coef && near(v, toU(S.tp, S.n0[i], bu))) m = `Check the mole ratio. The balanced equation says ${sp[i].coef} mol ${sp[i].html} gives ${Pr.coef} mol ${Pr.html}, not 1 to 1.`;
+                else if (sp[i].coef !== Pr.coef && near(v, toU(S.tp, S.n0[i] * sp[i].coef / Pr.coef, bu))) m = `Your mole ratio looks upside down. The substance you want (${Pr.html}) goes on top and the one you are cancelling (${sp[i].html}) goes on the bottom.`;
+                else if (form(i) === 'g' && near(v, S.amt[i] * Pr.coef / sp[i].coef)) m = 'The coefficients are ratios of <b>moles</b>, not grams. Convert grams to moles before you use the mole ratio.';
+                else if (form(i) === 'g' && near(v, S.amt[i])) m = 'Mass of a reactant is not the same as mass of product. Convert to moles, use the mole ratio, then convert back to grams.';
+                else if (form(i) === 'vol' && near(v, toU(S.tp, S.amt[i] / sp[i].M * Pr.coef / sp[i].coef, bu))) m = `It looks as if the volume of ${sp[i].html} was used as a mass. Multiply the volume by the density first to get grams.`;
+                else if (form(i) === 'sol' && near(v, toU(S.tp, S.amt[i] * S.conc[i] * Pr.coef / sp[i].coef, bu))) m = 'Molarity is moles per <b>liter</b>. Convert the mL of solution to L before multiplying by the molarity.';
+            }
+        }
+    }
+    q.fb = { c: 'warn', h: '✗ Not quite. ' + (m || 'Multiply out your set-up again and check the arithmetic.') }; renderQA();
+}
+function checkEX() {
+    const q = Q.ex; if (q.st !== 'open' || S.lr < 0) return;
+    const pn = readNum(q, 'in-ex', 'the amount left over'); if (!pn) return;
+    const e = exIdx(), v = pn.v, c = ansEx(), start = S.amt[e], tol = Math.max(c * 0.012, start * 0.006, 0.5 * Math.pow(10, Math.floor(Math.log10(c)) - 2));
+    if (Math.abs(v - c) <= tol) { q.st = 'correct'; tally(q, true); q.fb = { c: 'right', h: `✓ Correct! ${f3(c)} ${aLab(e)} is left over.` }; hold('ex'); return renderQA(); }
+    tally(q, false);
+    let m = 'Find how much of it reacts with the limiting reagent, then subtract that from the starting amount.';
+    if (near(v, start - c)) m = 'That is how much <b>reacted</b>. Subtract it from the starting amount to find what is left.';
+    else if (near(v, start)) m = 'That is the starting amount. Some of it reacts with the limiting reagent.';
+    q.fb = { c: 'warn', h: '✗ Not quite. ' + m }; renderQA();
+}
+function checkPY() {
+    const q = Q.py; if (q.st !== 'open') return;
+    const pn = readNum(q, 'in-py', 'the percent yield'); if (!pn) return;
+    const v = pn.v, c = pctCorrect();
+    if (near(v, c)) { q.st = 'correct'; tally(q, true); q.fb = { c: 'right', h: `✓ Correct! The percent yield is ${f3(c)} %.` + (sigOK(pn.str) ? '' : ` Remember to report 3 significant figures: ${f3(c)} %.`) }; hold('py'); return renderQA(); }
+    tally(q, false);
+    let m = 'Percent yield compares the actual yield with the theoretical yield, which you calculated from the starting amounts.';
+    if (near(v * 100, c)) m = 'That is the right fraction. Multiply by 100 to turn it into a percent.';
+    else if (near(v, 1e4 / c)) m = 'That ratio is upside down: the <b>actual</b> yield goes on top and the theoretical yield on the bottom.';
+    else if (v > 100) m = 'A percent yield above 100 % would mean more product than the theoretical maximum. Check which number is on top.';
+    q.fb = { c: 'warn', h: '✗ Not quite. ' + m }; renderQA();
+}
+
+// ───────────────────────── Problem set-up and run control ─────────────────────────
+function rewind() { S.phase = 'setup'; S.t = 0; S.hl = null; S.gh = { lr: false, ty: false, ex: false }; S.used = new Set(); S.due = 0; S.dueT = 0; syncSetup(); }
+function problemChanged() {
+    S.pctRaw = Math.round((40 + Math.random() * 53) * 10) / 10; S.actualKnown = false; S.ran = false;
+    calc(); resetQ(); rewind(); renderQA(); updateLive();
+}
+function randomAmounts() {
+    const R = S.R, logU = (lo, hi) => Number(Math.exp(Math.log(lo) + Math.random() * Math.log(hi / lo)).toPrecision(3));
+    const pick = i => { const f = form(i); if (f === 'mol') return (5 + Math.floor(Math.random() * 91)) / 10; if (f === 'g') return logU(2, 96); if (f === 'sol') return 10 + 2.5 * Math.floor(Math.random() * 77); const [lo, hi] = rangeOf(i); return logU(lo * 2, hi * 0.96); };
+    S.conc = [0, 1].map(() => MOLARITIES[Math.random() * MOLARITIES.length | 0]);
+    if (S.ptype === 'rev' || S.ptype === 'single') {
+        S.given = R === 2 ? (Math.random() < 0.5 ? 0 : 1) : 0;
+        S.target = BU() === 'mol' ? (5 + Math.floor(Math.random() * 91)) / 10 : logU(2, 96);
+        S.amt = []; for (let i = 0; i < R; i++) S.amt.push(pick(i)); return;
+    }
+    const wantTrap = Math.random() < 0.5; let amt = [];
+    for (let k = 0; k < 400; k++) {
+        if (k % 40 === 39) S.conc = [0, 1].map(() => MOLARITIES[Math.random() * MOLARITIES.length | 0]);
+        amt = []; for (let i = 0; i < R; i++) amt.push(pick(i));
+        if (R === 1) break;
+        const n = amt.map((a, i) => toMol(i, a)), xi = n.map((v, i) => v / S.sp[i].coef), ratio = Math.min(...xi) / Math.max(...xi);
+        const lr = xi[0] < xi[1] ? 0 : 1, trap = amt[lr] > amt[1 - lr];
+        if (ratio < 0.3 || ratio > 0.9) continue;
+        if (S.unit !== 'mol' && Math.min(...n) / Math.max(...n) < 0.04) continue;
+        if (form(0) !== form(1) || trap === wantTrap || k > 150) break;
+    }
+    S.amt = amt;
+}
+function loadReaction(idx, keepAmounts) {
+    setReaction(idx); if (!keepAmounts) randomAmounts();
+    renderStatic(); problemChanged();
+}
+function randomReaction() {
+    const pool = RX.map((rx, i) => i).filter(i => i !== S.idx && qualifies(RX[i], S.unit) && rxnOK(RX[i]));
+    return pool[Math.random() * pool.length | 0];
+}
+function goStage(n, slow) {        // fold one section away and open another
+    const go = () => { S.stage = n; if (n === 3) S.amtOK = true; renderQA(true); };
+    if (slow) setTimeout(go, slow); else go();
+}
+// Back to the very first prompt, as if the page had just been opened (the session score is kept).
+function startOver() {
+    S.pick = { type: false, rxn: false, level: false }; S.stage = 1; S.amtOK = false; S.amtTouched = false;
+    S.ptype = 'lim'; S.unit = 'mol'; S.gunit = 'mol'; S.lock = true; S.speedIdx = 0; S.mmShown = false;
+    setReaction(2); S.amt = [3, 2]; S.conc = [0.5, 0.5]; S.target = 2; grpKey = '';
+    renderStatic(); problemChanged(); lastGuide = null; applyGuide(false);
+    $('lscroll').scrollTo({ top: 0, behavior: 'smooth' });
+}
+function finish() {
+    S.phase = 'done'; S.t = TEND; S.ran = true; if (S.mode === 'partial') S.actualKnown = true;
+    renderQA(true);
+}
+function play() {
+    if (locked()) return;
+    if (S.phase === 'running') S.phase = 'paused';
+    else { if (S.phase === 'done') rewind(); S.phase = 'running'; }
+    renderQA();
+}
+
+// ───────────────────────── Main loop ─────────────────────────
+let last = performance.now();
+function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (PV.w) {
+        if (S.phase === 'running') {
+            const sdt = dt * SPEEDS[S.speedIdx], was = S.t; clock += sdt;
+            S.t = Math.min(S.t + sdt, TEND);
+            reactionTick(sdt); stepParticles(sdt, collisionHook); updateEvents(sdt);
+            if (was < TC && S.t >= TC) updateUI();
+            if (S.t >= TEND && !EV.length) finish();
+            updateLive(); graphDirty = true;
+        } else if (S.phase !== 'paused') { clock += dt; stepParticles(dt, null); updateEvents(dt); }
+        drawParticles(now);
+    }
+    if (graphDirty) { graphDirty = false; drawGraph(); }
+    requestAnimationFrame(frame);
+}
+
+// ───────────────────────── Wiring ─────────────────────────
+function fit(canvas, store) {
+    const r = canvas.parentElement.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(60, Math.floor(r.width)), h = Math.max(60, Math.floor(r.height));
+    if (w === store.w && h === store.h && dpr === store.dpr) return false;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    const ow = store.w, oh = store.h; store.w = w; store.h = h; store.dpr = dpr; store.ctx = canvas.getContext('2d');
+    if (store === PV) {
+        sprites.clear();
+        if (!ow) syncSetup();
+        else { for (const p of P) { p.x *= w / ow; p.y *= h / oh; if (p.sx !== undefined) { p.sx *= w / ow; p.sy *= h / oh; } } for (const E of EV) { E.cx *= w / ow; E.cy *= h / oh; } computeRadius(); }
+    }
+    graphDirty = true; return true;
+}
+function init() {
+    // ── 1. choose a problem ──
+    const afterPick = () => { renderStatic(); problemChanged(); };          // the section stays open until CONTINUE is pressed
+    $('type-select').addEventListener('change', e => {
+        const was = allPicked(); S.ptype = e.target.value; S.pick.type = true; S.amtOK = false; S.amtTouched = false;
+        if (S.pick.rxn && !rxnOK(S.rx)) { S.pick.rxn = false; S.pick.level = false; }       // that reaction does not fit this type
+        if (S.pick.rxn) randomAmounts();
+        afterPick(was);
+    });
+    $('rxn-select').addEventListener('change', e => {
+        const was = allPicked(); S.pick.rxn = true; S.amtOK = false; S.amtTouched = false;
+        setReaction(+e.target.value);
+        if (!qualifies(S.rx, S.unit)) { S.pick.level = false; S.unit = 'mol'; S.gunit = 'mol'; }   // that level does not fit this reaction
+        randomAmounts(); afterPick(was);
+    });
+    $('seg-unit').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b || b.disabled) return;
+        const was = allPicked(); S.unit = b.dataset.v; S.gunit = BU(); S.mmShown = false; S.pick.level = true; S.amtOK = false; S.amtTouched = false;
+        randomAmounts(); afterPick(was);
+    });
+    $('btn-rand-all').addEventListener('click', () => {
+        if (!S.pick.type) { S.ptype = PTYPES[Math.random() * PTYPES.length | 0][0]; S.pick.type = true; }
+        if (!S.pick.level) { S.unit = Math.random() < 0.5 ? 'mol' : 'g'; S.gunit = BU(); S.pick.level = true; }
+        S.pick.rxn = true; S.amtOK = false; S.amtTouched = true;
+        setReaction(randomReaction()); randomAmounts(); renderStatic(); problemChanged();
+    });
+    $('btn-restart').addEventListener('click', startOver);
+    $('btn-cont1').addEventListener('click', () => goStage(2));
+    $('btn-cont2').addEventListener('click', () => goStage(3));
+    document.querySelectorAll('.sec-h').forEach(b => b.addEventListener('click', () => {
+        const n = +b.dataset.sec; if (n === S.stage || (n >= 2 && !allPicked()) || (n === 3 && !S.amtOK)) return;
+        goStage(n);
+    }));
+
+    // ── 2. amounts ──
+    $('amounts').addEventListener('input', e => {
+        const t = e.target; if (t.type !== 'range') return;
+        const key = t.dataset.i, v = Number((+t.value).toPrecision(3));
+        if (key === 't') S.target = v; else S.amt[+key] = v;
+        $('ni' + key).value = f3(v); S.amtTouched = true; S.amtOK = false; problemChanged();
+    });
+    $('amounts').addEventListener('change', e => {
+        const t = e.target;
+        if (t.dataset.act === 'tp') { S.tp = +t.value; S.amtTouched = true; S.amtOK = false; renderStatic(); return problemChanged(); }
+        if (t.type !== 'number') return;
+        S.amtTouched = true; S.amtOK = false;
+        if (t.dataset.c !== undefined) {
+            const i = +t.dataset.c; let v = parseFloat(t.value); if (!isFinite(v)) v = S.conc[i];
+            S.conc[i] = Number(clamp(v, 0.05, 6).toPrecision(3)); t.value = f3(S.conc[i]); return problemChanged();
+        }
+        const key = t.dataset.i, old = key === 't' ? S.target : S.amt[+key]; let v = parseFloat(t.value); if (!isFinite(v)) v = old;
+        v = Number(clamp(v, +t.min, +t.max).toPrecision(3));
+        if (key === 't') S.target = v; else S.amt[+key] = v;
+        t.value = f3(v); $('sl' + key).value = v; problemChanged();
+    });
+    $('amounts').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.type === 'number') e.target.blur(); });
+    $('amounts').addEventListener('click', e => { const b = e.target.closest('[data-act="given"]'); if (!b) return; S.given = +b.dataset.v; S.amtTouched = true; S.amtOK = false; renderStatic(); problemChanged(); });
+    $('btn-rand-amt').addEventListener('click', () => { randomAmounts(); S.amtTouched = true; S.amtOK = false; renderStatic(); problemChanged(); });
+
+    // ── 3. solve the problem ──
+    const CHECKS = { 'in-ty': checkTY, 'in-ex': checkEX, 'in-py': checkPY };
+    $('questions').addEventListener('click', e => {
+        const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act, k = b.dataset.k;
+        if (a === 'lr-opt') { Q.lr.sel = +b.dataset.v; if (Q.lr.fb && Q.lr.fb.c === 'warn') Q.lr.fb = null; renderQA(); }
+        else if (a === 'lr-check') checkLR();
+        else if (a === 'ty-check') checkTY();
+        else if (a === 'ex-check') checkEX();
+        else if (a === 'py-check') checkPY();
+        else if (a === 'bal-check') checkBal();
+        else if (a === 'cp-check') checkCP(k);
+        else if (a === 'b-given') bPlace(k, +b.dataset.c, true);
+        else if (a === 'b-chip') bPlace(k, +b.dataset.c, false);
+        else if (a === 'b-slot') bSlot(k, b.dataset.s);
+        else if (a === 'b-undo') bUndo(k);
+        else if (a === 'b-clear') { const q = Q[k]; if (q.st === 'open') { q.given = null; q.cols = []; q.err = null; q.slot = 'b'; renderQA(); } }
+        else if (a === 'hint') { const q = qOf(k); q.hints++; renderQA(); }
+        else if (a === 'mm') { S.mmShown = true; renderQA(); }
+        else if (a === 'show') showSteps(k);
+        else if (a === 'next') { Q.hold = null; renderQA(true); }
+        else if (a === 'play') play();
+        else if (a === 'peek') { Q.peek = Q.peek === b.dataset.g ? null : b.dataset.g; renderQA(); }
+        else if (a === 'new-same') { setReaction(randomReaction()); randomAmounts(); S.amtOK = true; S.amtTouched = true; renderStatic(); problemChanged(); $('lscroll').scrollTo({ top: 0, behavior: 'smooth' }); }
+        else if (a === 'new-choose') goStage(1);
+    });
+    $('questions').addEventListener('input', e => {
+        const t = e.target;
+        if (t.id === 'in-ty') Q.ty.val = t.value; else if (t.id === 'in-ex') Q.ex.val = t.value; else if (t.id === 'in-py') Q.py.val = t.value;
+        else if (t.dataset.cp) Q[t.dataset.cp].vals[+t.dataset.i] = t.value;
+        else if (t.dataset.bi !== undefined) { S.bal.vals[+t.dataset.bi] = t.value; if (S.bal.atoms || S.bal.hints >= 3) $('bal-atoms').innerHTML = atomTable(); }
+    });
+    $('questions').addEventListener('keydown', e => {
+        const t = e.target; if (e.key !== 'Enter') return;
+        if (CHECKS[t.id]) CHECKS[t.id](); else if (t.dataset.cp) checkCP(t.dataset.cp); else if (t.dataset.bi !== undefined) checkBal();
+    });
+    $('score').addEventListener('click', e => { if (!e.target.closest('[data-act="sc-reset"]')) return; SC.correct = SC.first = SC.streak = SC.best = 0; renderScore(); });
+    $('next-bar').addEventListener('click', () => {
+        if (guideNow && guideNow.play) return play();
+        const el = document.querySelector('.guide'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+
+    // ── reaction window and graph ──
+    $('btn-play').addEventListener('click', play);
+    $('btn-reset').addEventListener('click', () => { rewind(); renderQA(); updateLive(); });
+    $('btn-speed').addEventListener('click', () => { S.speedIdx = (S.speedIdx + 1) % SPEEDS.length; updateUI(); });
+    $('tg-lock').addEventListener('click', () => { S.lock = !S.lock; updateUI(); });
+    $('seg-gunit').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.gunit = b.dataset.v; updateUI(); });
+    $('btn-hl-ex').addEventListener('click', () => { S.hl = S.hl === 'ex' ? null : 'ex'; S.used.add('btn-hl-ex'); updateUI(true); });
+    $('btn-hl-pr').addEventListener('click', () => { S.hl = S.hl === 'pr' ? null : 'pr'; S.used.add('btn-hl-pr'); updateUI(true); });
+    for (const k of ['lr', 'ty', 'ex']) $('btn-g-' + k).addEventListener('click', () => { S.gh[k] = !S.gh[k]; S.used.add('btn-g-' + k); updateUI(true); });
+    const gc = $('gc');
+    gc.addEventListener('pointermove', e => { const r = gc.getBoundingClientRect(); G.hx = e.clientX - r.left; G.hy = e.clientY - r.top; graphDirty = true; });
+    gc.addEventListener('pointerleave', () => { G.hx = null; graphDirty = true; });
+
+    // ── draggable divider between the two halves ──
+    const gut = $('gutter'), main = $('main');
+    const setSplit = p => { main.style.setProperty('--split', clamp(p, 28, 72).toFixed(1) + '%'); };
+    gut.addEventListener('pointerdown', e => { gut.setPointerCapture(e.pointerId); gut.classList.add('drag'); e.preventDefault(); });
+    gut.addEventListener('pointermove', e => { if (!gut.classList.contains('drag')) return; const r = main.getBoundingClientRect(); setSplit((e.clientX - r.left) / r.width * 100); });
+    const endDrag = () => { gut.classList.remove('drag'); try { localStorage.setItem('stoich-split', main.style.getPropertyValue('--split')); } catch (err) { /* storage is optional */ } };
+    gut.addEventListener('pointerup', endDrag); gut.addEventListener('pointercancel', endDrag);
+    gut.addEventListener('dblclick', () => { setSplit(50); endDrag(); });
+    gut.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const cur = parseFloat(main.style.getPropertyValue('--split')) || 50; setSplit(cur + (e.key === 'ArrowLeft' ? -2 : 2)); endDrag(); });
+    try { const sv = parseFloat(localStorage.getItem('stoich-split')); if (sv) setSplit(sv); } catch (err) { /* storage is optional */ }
+
+    const modal = (btn, id) => { const m = $(id); $(btn).addEventListener('click', () => m.classList.add('open')); m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }); };
+    modal('btn-instr', 'instr-modal'); modal('open-info', 'info-modal');
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'));
+        if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
+        if (e.code === 'Space') { e.preventDefault(); play(); }
+        else if (e.key === 'r' || e.key === 'R') { rewind(); renderQA(); updateLive(); }
+    });
+
+    const ro = new ResizeObserver(() => { fit($('pv'), PV); fit($('gc'), G); fitTables(); });
+    ro.observe($('pv-wrap')); ro.observe($('g-wrap')); ro.observe($('left'));
+
+    setReaction(2); S.amt = [3, 2];
+    renderStatic(); problemChanged();
+    fit($('pv'), PV); fit($('gc'), G);
+    requestAnimationFrame(frame);
+}
+init();
+</script>
+</body>
+</html>
