@@ -119,11 +119,31 @@
     .fade { animation: fade 0.5s ease both; }
     .tile { transition: opacity .4s, border-color .15s, background-color .15s; }
     .ph { font-size: 0.95rem; font-weight: 600; color: #94a3b8; }
+    .o-red { border: 1px solid #f87171; color: #fca5a5; } .o-red:hover:not(:disabled), .o-red.on { background: #dc2626; color: #fff; }
+    .o-orange { border: 1px solid #fb923c; color: #fdba74; } .o-orange:hover:not(:disabled), .o-orange.on { background: #ea580c; color: #fff; }
+    .ask-q { font-size: 0.86rem; line-height: 1.5; color: #e5e7eb; }
+    .ask-q b { color: #fff; }
+    .fb.step .goal { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px dashed rgba(74,222,128,0.5); }
+    kbd { display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; font-weight: 700; color: #fff; background: #0f172a; border: 1px solid #64748b; border-bottom-width: 2px; border-radius: 0.3rem; padding: 0.1rem 0.4rem; margin: 0.15rem 0; white-space: nowrap; }
+    kbd.ln { display: block; width: fit-content; max-width: 100%; white-space: normal; margin: 0.3rem 0; }
+    .pick label { letter-spacing: 0.06em; }
+    .dd-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; background: #1e293b; color: #fff; font-family: inherit; font-size: 0.8rem; font-weight: 600; border-radius: 0.3rem; border: 1px solid #4b5563; padding: 0.35rem 0.5rem; cursor: pointer; text-align: left; }
+    .dd-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .dd-btn:focus-visible, .dd-opt:focus-visible { outline: 2px solid #60a5fa; outline-offset: -2px; }
+    .dd-caret { color: #94a3b8; font-size: 0.7rem; transition: transform 0.15s; } .dd-btn[aria-expanded="true"] .dd-caret { transform: rotate(180deg); }
+    .dd-list { position: relative; margin-top: 0.25rem; max-height: min(19rem, 46vh); overflow-y: auto; background: #0f172a; border: 1px solid #4b5563; border-radius: 0.4rem; padding: 0.25rem; }
+    .dd-grp { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; padding: 0.45rem 0.45rem 0.15rem; }
+    .dd-opt { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 0.3rem; font-family: inherit; font-size: 0.82rem; font-weight: 600; padding: 0.28rem 0.7rem; cursor: pointer; }
+    .dd-opt:hover:not(:disabled), .dd-opt:focus-visible { background: #1e293b; } .dd-opt.sel { background: #1e3a5f; }
+    .dd-opt:disabled { color: #64748b !important; opacity: 0.7; cursor: not-allowed; }
+    #diff-key { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
+    #diff-key b { font-weight: 700; }
+    .dk { display: inline-flex; gap: 2px; } .dk i { display: block; width: 1.5rem; height: 0.5rem; border-radius: 2px; }
     .remind { display: flex; gap: 0.55rem; align-items: baseline; font-size: 0.8rem; line-height: 1.45; padding: 0.4rem 0.6rem; border-radius: 0.45rem; background: rgba(30,58,138,0.32); border: 1px solid #3b82f6; color: #dbeafe; }
     .remind b { color: #fff; } .remind .lbl { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; color: #93c5fd; white-space: nowrap; }
     #seg-unit button { background: color-mix(in srgb, var(--lv) 16%, #1e293b); color: var(--lvt); border-bottom: 3px solid var(--lv); }
     #seg-unit button:hover:not(:disabled) { background: color-mix(in srgb, var(--lv) 32%, #1e293b); }
-    #seg-unit button.on { background: var(--lv); color: var(--lvc); }
+    #seg-unit button.on, #seg-unit button.on:hover:not(:disabled) { background: var(--lv); color: var(--lvc); }
     #seg-unit button[data-v="mol"] { --lv: #22c55e; --lvt: #86efac; --lvc: #052e16; }
     #seg-unit button[data-v="g"] { --lv: #facc15; --lvt: #fde047; --lvc: #1c1917; }
     #seg-unit button[data-v="vol"] { --lv: #f97316; --lvt: #fdba74; --lvc: #1c1917; }
@@ -361,16 +381,22 @@
         <section class="sec open" id="sec1">
             <button class="sec-h" data-sec="1" type="button"><span class="num">1</span><span class="st-t">CHOOSE A PROBLEM</span><span class="sum" id="sum1"></span><span class="chev"></span></button>
             <div class="sec-body"><div class="sec-in"><div class="sec-pad">
-                <div class="pick" id="pk-type"><label for="type-select"><span class="lt">A.</span> Problem type</label><select id="type-select"></select></div>
-                <div class="pick" id="pk-rxn"><label for="rxn-select"><span class="lt">B.</span> Reaction <span class="sf">(you will balance it yourself)</span></label><select id="rxn-select"></select></div>
-                <div class="pick" id="pk-level"><label><span class="lt">C.</span> Level of difficulty <span class="sf">(how the amounts are given)</span></label>
+                <div class="pick" id="pk-type"><label for="type-select"><span class="lt">A.</span> PROBLEM TYPE</label><select id="type-select"></select></div>
+                <div class="pick" id="pk-rxn"><label id="rxn-label"><span class="lt">B.</span> REACTION</label><select id="rxn-select" hidden tabindex="-1" aria-hidden="true"></select>
+                    <div class="dd" id="rxn-dd">
+                        <button type="button" class="dd-btn" id="rxn-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rxn-label rxn-cur"><span id="rxn-cur">Select a reaction…</span><span class="dd-caret" aria-hidden="true">▼</span></button>
+                        <div class="dd-list" id="rxn-list" role="listbox" aria-labelledby="rxn-label" hidden></div>
+                    </div>
+                    <div class="mode-note" id="diff-key"><span>Balancing difficulty:</span><b style="color:#4ade80">Easy</b><span class="dk" aria-hidden="true"><i style="background:#4ade80"></i><i style="background:#60a5fa"></i><i style="background:#fde047"></i><i style="background:#fb923c"></i><i style="background:#f87171"></i></span><b style="color:#f87171">Hard</b></div>
+                    <div><button id="btn-rand-all" class="cp-btn o-purple" title="Let the simulation pick a reaction for this problem type">🎲 SELECT A RANDOM REACTION</button></div>
+                </div>
+                <div class="pick" id="pk-level"><label><span class="lt">C.</span> LEVEL OF DIFFICULTY</label>
                     <div class="seg" id="seg-unit" role="group" aria-label="Level of difficulty">
-                        <button data-v="mol">Level 1: MOLES</button><button data-v="g">Level 2: GRAMS</button><button data-v="vol">Level 3: VOLUME &amp; DENSITY</button><button data-v="sol">Level 4, Advanced: MOLARITY</button>
+                        <button data-v="mol">LEVEL 1: MOLES</button><button data-v="g">LEVEL 2: GRAMS</button><button data-v="vol">LEVEL 3: VOLUME &amp; DENSITY</button><button data-v="sol">LEVEL 4, ADVANCED: MOLARITY</button>
                     </div>
                     <div class="mode-note" id="mode-note"></div>
                 </div>
                 <div class="row">
-                    <button id="btn-rand-all" class="cp-btn o-purple" title="Let the simulation pick a reaction (and anything else you have not chosen yet)">🎲 SELECT RANDOM PROBLEM</button>
                     <button id="btn-cont1" class="cp-btn b-blue">CONTINUE →</button>
                 </div>
             </div></div></div>
@@ -419,7 +445,7 @@
                 <button id="btn-reset" class="pill-btn" title="Rewind to the starting amounts">↺ Reset</button>
                 <div id="progress"><div id="progress-fill"></div><div id="progress-knob"></div></div>
                 <button id="tg-lock" class="cp-btn o-purple" title="When ON, ▶ stays locked until the steps on the left are finished"></button>
-                <button id="btn-hl-ex" class="cp-btn o-yellow" disabled></button>
+                <button id="btn-hl-ex" class="cp-btn o-orange" disabled></button>
                 <button id="btn-hl-pr" class="cp-btn o-emerald" disabled></button>
             </div>
         </section>
@@ -431,9 +457,9 @@
                     <button data-v="mol" class="on">mol</button><button data-v="g">g</button>
                 </div>
                 <div class="g-btns">
-                    <button id="btn-g-lr" class="cp-btn o-yellow" disabled></button>
+                    <button id="btn-g-lr" class="cp-btn o-red" disabled></button>
                     <button id="btn-g-ty" class="cp-btn o-emerald" disabled></button>
-                    <button id="btn-g-ex" class="cp-btn o-pink" disabled></button>
+                    <button id="btn-g-ex" class="cp-btn o-orange" disabled></button>
                 </div>
             </div>
             <div id="g-wrap"><canvas id="gc"></canvas><div id="g-tip"></div></div>
@@ -454,14 +480,15 @@
         <div class="modal-body">
             <p>The yellow <b>NEXT STEP</b> bar and the glowing yellow outline always show what to do next. Sections fold away when you finish them; click a folded section to open it again.</p>
             <ol>
-                <li><b>Choose a problem.</b> Pick a problem type, a reaction, and a level of difficulty (how the amounts are given), or press <b>SELECT RANDOM PROBLEM</b>.</li>
+                <li><b>Choose a problem.</b> Pick a problem type, a reaction (or press <b>SELECT A RANDOM REACTION</b>), and a level of difficulty. The color of each reaction in the list shows how hard its equation is to balance, from green (easy) to red (hard).</li>
                 <li><b>Set the amounts</b> with the sliders, type a value, or press <b>GENERATE RANDOM AMOUNTS</b>. Then press <b>CONTINUE</b>.</li>
-                <li><b>Solve the problem</b> one step at a time: balance the equation, build each set-up from conversion-factor tiles, check the in-between values, and answer the questions (3 significant figures).</li>
+                <li><b>Solve the problem</b> one step at a time: balance the equation, set up each dimensional analysis table, perform the calculation on your calculator, and answer the questions (3 significant figures).</li>
                 <li><b>Run the reaction ▶</b> to check your prediction against the spheres and the graph.</li>
                 <li>Afterwards, use the <b>HIGHLIGHT</b> and graph buttons to see the leftover reactant, the yield, and the moment the reaction stopped.</li>
             </ol>
             <p><b>Stuck?</b> Every step has its own <b>HINT</b> button and a <b>SHOW ME THE STEPS</b> button with a worked solution, right under the question.</p>
-            <p><b>Building a set-up.</b> Tap the given amount, then fill each conversion factor one cell at a time: the bottom (the unit you want to cancel), then the top (the quantity equal to it). Units strike through as they cancel. The green box under the table tells you which cell you are on; a red message explains any mistake.</p>
+            <p><b>Setting up a dimensional analysis table.</b> Select the starting quantity, then fill each conversion factor one cell at a time: the bottom (the unit you want to cancel), then the top (the quantity equal to it). Units strike through as they cancel. The green box under the table tells you which cell you are on; a red message explains any mistake.</p>
+            <p><b>Performing a calculation.</b> Multiply the numbers along the top of your table and divide by every number along the bottom. When there is more than one number on the bottom, put them in parentheses on your calculator. The hints for these steps show the keystrokes.</p>
             <p><b>Moving on.</b> After each answer, press the glowing <b>CONTINUE</b> button when you are ready. Nothing closes until you do.</p>
             <p><b>Not in moles?</b> Molar masses are hidden. Use your periodic table, or press <b>SHOW MOLAR MASSES</b>. Densities and molarities are always given.</p>
             <p><b>Score</b> (bottom of the window). A streak counts answers you get right on the first try without opening the worked solution.</p>
@@ -506,7 +533,7 @@ function f3(x) {
 
 // ───────────────────────── Chemistry data ─────────────────────────
 const AM = { H: 1.008, C: 12.011, N: 14.007, O: 15.999, Na: 22.990, Mg: 24.305, Al: 26.982, P: 30.974, S: 32.06, Cl: 35.45, K: 39.098,
-             Ca: 40.078, Fe: 55.845, Cu: 63.546, Zn: 65.38, Br: 79.904, Ag: 107.87, I: 126.90, Ba: 137.33, Hg: 200.59, Pb: 207.2 };
+             Ca: 40.078, Fe: 55.845, Cu: 63.546, Zn: 65.38, Br: 79.904, Ag: 107.87, I: 126.90, Ba: 137.33, Hg: 200.59, Pb: 207.2, V: 50.942 };
 
 function parseFormula(f) {
     const stack = [{}]; let i = 0;
@@ -575,11 +602,38 @@ const RX = [
     { t: 'comb', r: [[2, 'CH3OH', 'methanol', 'l'], [3, 'O2', 'oxygen', 'g']], p: [[2, 'CO2', 'carbon dioxide', 'g'], [4, 'H2O', 'water', 'g']] },
     { t: 'comb', r: [[2, 'C2H6', 'ethane', 'g'], [7, 'O2', 'oxygen', 'g']], p: [[4, 'CO2', 'carbon dioxide', 'g'], [6, 'H2O', 'water', 'g']] },
     { t: 'comb', r: [[2, 'C4H10', 'butane', 'g'], [13, 'O2', 'oxygen', 'g']], p: [[8, 'CO2', 'carbon dioxide', 'g'], [10, 'H2O', 'water', 'g']] },
+    // added later (kept at the end so the earlier reactions keep their positions)
+    { t: 'sr', r: [[1, 'Fe2O3', 'iron(III) oxide', 's'], [2, 'Al', 'aluminum', 's']], p: [[2, 'Fe', 'iron', 'l'], [1, 'Al2O3', 'aluminum oxide', 's']] },
+    { t: 'sr', r: [[3, 'Mg', 'magnesium', 's'], [2, 'H3PO4', 'phosphoric acid', 'aq']], p: [[1, 'Mg3(PO4)2', 'magnesium phosphate', 's'], [3, 'H2', 'hydrogen', 'g']] },
+    { t: 'dr', r: [[1, 'Al2(SO4)3', 'aluminum sulfate', 'aq'], [3, 'Ca(OH)2', 'calcium hydroxide', 'aq']], p: [[2, 'Al(OH)3', 'aluminum hydroxide', 's'], [3, 'CaSO4', 'calcium sulfate', 's']] },
+    { t: 'dr', r: [[2, 'H3PO4', 'phosphoric acid', 'aq'], [3, 'Ca(OH)2', 'calcium hydroxide', 'aq']], p: [[1, 'Ca3(PO4)2', 'calcium phosphate', 's'], [6, 'H2O', 'water', 'l']] },
+    { t: 'comb', r: [[2, 'C2H2', 'acetylene', 'g'], [5, 'O2', 'oxygen', 'g']], p: [[4, 'CO2', 'carbon dioxide', 'g'], [2, 'H2O', 'water', 'g']] },
+    { t: 'comb', r: [[1, 'C6H12O6', 'glucose', 's'], [6, 'O2', 'oxygen', 'g']], p: [[6, 'CO2', 'carbon dioxide', 'g'], [6, 'H2O', 'water', 'g']] },
+    { t: 'comb', r: [[1, 'C10H8', 'naphthalene', 's'], [12, 'O2', 'oxygen', 'g']], p: [[10, 'CO2', 'carbon dioxide', 'g'], [4, 'H2O', 'water', 'g']] },
+    { t: 'comb', r: [[1, 'C12H22O11', 'sucrose', 's'], [12, 'O2', 'oxygen', 'g']], p: [[12, 'CO2', 'carbon dioxide', 'g'], [11, 'H2O', 'water', 'g']] },
+    { t: 'comb', r: [[2, 'C6H6', 'benzene', 'l'], [15, 'O2', 'oxygen', 'g']], p: [[12, 'CO2', 'carbon dioxide', 'g'], [6, 'H2O', 'water', 'g']] },
+    { t: 'comb', r: [[2, 'C6H14', 'hexane', 'l'], [19, 'O2', 'oxygen', 'g']], p: [[12, 'CO2', 'carbon dioxide', 'g'], [14, 'H2O', 'water', 'g']] },
+    { t: 'comb', r: [[2, 'C8H18', 'octane', 'l'], [25, 'O2', 'oxygen', 'g']], p: [[16, 'CO2', 'carbon dioxide', 'g'], [18, 'H2O', 'water', 'g']] },
+    { t: 'comb', r: [[2, 'C12H18O2', 'hexylresorcinol', 's'], [31, 'O2', 'oxygen', 'g']], p: [[24, 'CO2', 'carbon dioxide', 'g'], [18, 'H2O', 'water', 'g']] },
+    // harder-to-balance reactions outside combustion
+    { t: 'syn', r: [[1, 'P4', 'phosphorus', 's'], [10, 'Cl2', 'chlorine', 'g']], p: [[4, 'PCl5', 'phosphorus pentachloride', 's']] },
+    { t: 'syn', r: [[16, 'Al', 'aluminum', 's'], [3, 'S8', 'sulfur', 's']], p: [[8, 'Al2S3', 'aluminum sulfide', 's']] },
+    { t: 'dec', d: 4, r: [[4, 'Fe(NO3)3', 'iron(III) nitrate', 's']], p: [[2, 'Fe2O3', 'iron(III) oxide', 's'], [12, 'NO2', 'nitrogen dioxide', 'g'], [3, 'O2', 'oxygen', 'g']] },
+    { t: 'dec', d: 4, r: [[4, 'C3H5N3O9', 'nitroglycerin', 'l']], p: [[12, 'CO2', 'carbon dioxide', 'g'], [10, 'H2O', 'water', 'g'], [6, 'N2', 'nitrogen', 'g'], [1, 'O2', 'oxygen', 'g']] },
+    { t: 'dec', d: 4, r: [[5, 'NH4NO3', 'ammonium nitrate', 's']], p: [[4, 'N2', 'nitrogen', 'g'], [2, 'HNO3', 'nitric acid', 'g'], [9, 'H2O', 'water', 'g']] },   // d sets the difficulty color by hand where the size of the coefficients undersells how hard the equation is
+    { t: 'sr', d: 4, r: [[8, 'Al', 'aluminum', 's'], [3, 'Fe3O4', 'iron(II,III) oxide', 's']], p: [[4, 'Al2O3', 'aluminum oxide', 's'], [9, 'Fe', 'iron', 'l']] },
+    { t: 'sr', d: 4, r: [[10, 'Al', 'aluminum', 's'], [3, 'V2O5', 'vanadium(V) oxide', 's']], p: [[5, 'Al2O3', 'aluminum oxide', 's'], [6, 'V', 'vanadium', 's']] },
+    { t: 'dr', d: 4, r: [[4, 'FeCl3', 'iron(III) chloride', 'aq'], [3, 'K4Fe(CN)6', 'potassium ferrocyanide', 'aq']], p: [[1, 'Fe4(Fe(CN)6)3', 'Prussian blue', 's'], [12, 'KCl', 'potassium chloride', 'aq']] },
+    { t: 'dr', d: 4, r: [[1, 'Al4C3', 'aluminum carbide', 's'], [12, 'H2O', 'water', 'l']], p: [[4, 'Al(OH)3', 'aluminum hydroxide', 's'], [3, 'CH4', 'methane', 'g']] },
+    { t: 'dr', r: [[1, 'Ca10(PO4)6(OH)2', 'hydroxyapatite', 's'], [20, 'HCl', 'hydrochloric acid', 'aq']], p: [[10, 'CaCl2', 'calcium chloride', 'aq'], [6, 'H3PO4', 'phosphoric acid', 'aq'], [2, 'H2O', 'water', 'l']] },
 ];
+// How hard a reaction is to balance: 0 all coefficients 1 · 1 simple 1:2 or 1:3 · 2 small ratios such as 2:3 · 3 large coefficients · 4 challenge
+const DIFF = ['#4ade80', '#60a5fa', '#fde047', '#fb923c', '#f87171'];      // easy → hard
+function rxDiff(rx) { if (rx.d !== undefined) return rx.d; const c = [...rx.r, ...rx.p].map(x => x[0]), mx = Math.max(...c), kinds = new Set(c).size; return mx === 1 ? 0 : c.includes(1) && kinds === 2 && mx <= 3 ? 1 : mx <= 6 ? 2 : mx <= 14 ? 3 : 4; }
 const eqText = (rx, bare) => { const side = a => a.map(s => (!bare && s[0] > 1 ? s[0] + ' ' : '') + fUni(s[1])).join(' + '); return side(rx.r) + ' → ' + side(rx.p); };
 
 // Species colors by role (validated for color-vision deficiency against the dark panel).
-const PAL_R = ['#2f63d6', '#d9811a'], PAL_P = ['#19b0a6', '#c2218a', '#ad7ff4'];
+const PAL_R = ['#2f63d6', '#d9811a'], PAL_P = ['#19b0a6', '#c2218a', '#ad7ff4', '#c8c84e'];      // the fourth product color is only needed by nitroglycerin
 
 // ───────────────────────── State ─────────────────────────
 const SPEEDS = [1, 2, 4, 0.5];
@@ -596,7 +650,7 @@ const LEVELS = [
 const MOLARITIES = [0.100, 0.150, 0.200, 0.250, 0.400, 0.500, 0.750, 1.00, 1.50, 2.00];
 // Densities of pure solids and liquids, g/cm³ (= g/mL)
 const DENS = { S: 2.07, Mg: 1.74, Na: 0.968, Al: 2.70, Fe: 7.87, P4: 1.82, CaCO3: 2.71, HgO: 11.1, KClO3: 2.32, NaHCO3: 2.20, Zn: 7.14, Cu: 8.96,
-               H2O: 1.00, C2H5OH: 0.789, CH3OH: 0.792 };
+               H2O: 1.00, C2H5OH: 0.789, CH3OH: 0.792, C6H6: 0.876, C6H14: 0.655, C8H18: 0.703, C6H12O6: 1.54, C12H22O11: 1.59, C10H8: 1.14, Fe2O3: 5.24, S8: 2.07, Fe3O4: 5.17, V2O5: 3.36, Al4C3: 2.36, NH4NO3: 1.72, C3H5N3O9: 1.60, 'Ca10(PO4)6(OH)2': 3.16 };
 const S = { idx: 2, unit: 'mol', gunit: 'mol', mode: 'complete', ptype: 'lim', amt: [3, 2], conc: [0.5, 0.5], target: 2, given: 0, tp: 1,
             phase: 'setup', t: 0, speedIdx: 0, hl: null, gh: { lr: false, ty: false, ex: false }, lock: true,
             stage: 1, pick: { type: false, rxn: false, level: false }, amtOK: false, amtTouched: false, ran: false,
@@ -896,7 +950,8 @@ function drawGraph() {
     ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     if (!S.pick.rxn) { $('g-tip').style.display = 'none'; return; }
     const U = S.gunit, sp = S.sp, n = sp.length, done = S.phase === 'done', hide = hideReact(), vis = i => !(hide && i < S.R);
-    const mL = 54, mR = 78, mT = 24, mB = 40, x0 = mL, x1 = W - mR, y0 = H - mB, y1 = mT, pw = x1 - x0, ph = y0 - y1;
+    ctx.font = `700 11px ${FONT}`;                         // the right margin grows to fit the longest formula label
+    const mL = 54, mR = Math.max(78, Math.min(W * 0.3, 30 + Math.max(...sp.map(x => ctx.measureText(x.uni).width)))), mT = 24, mB = 40, x0 = mL, x1 = W - mR, y0 = H - mB, y1 = mT, pw = x1 - x0, ph = y0 - y1;
     let vmax = 0; for (let i = 0; i < n; i++) if (vis(i)) vmax = Math.max(vmax, toU(i, S.n0[i], U), toU(i, nAt(i, S.xiMax), U));
     const need = vmax / Math.max(0.5, 1 - 36 / ph);          // leaves room for a label above the highest line
     const step = niceStep(need / 4.5), ymax = Math.ceil(need / step - 1e-9) * step;
@@ -944,17 +999,17 @@ function drawGraph() {
             const list = S.mode === 'partial' ? sp.map((s, i) => i).filter(i => i < S.R)
                                               : sp.map((s, i) => i).filter(i => i < S.R && S.lr >= 0 && i !== S.lr);
             if (!list.length) notes.push(S.R === 1 ? `No excess reagent: ${sp[0].uni} is the only reactant` : 'No excess reagent: exact stoichiometric amounts');
-            for (const i of list) { const v = toU(i, nAt(i, S.xiFinal), U); hline(v, '#f9a8d4', true, `${S.mode === 'partial' ? 'Unreacted' : 'Excess'} ${sp[i].uni} left over: ${f3(v)} ${U}`); }
+            for (const i of list) { const v = toU(i, nAt(i, S.xiFinal), U); hline(v, '#fb923c', true, `${S.mode === 'partial' ? 'Unreacted' : 'Excess'} ${sp[i].uni} left over: ${f3(v)} ${U}`); }
         }
         if (S.gh.lr) {
-            const x = Math.round(X(TC)) + 0.5; ctx.save(); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+            const x = Math.round(X(TC)) + 0.5; ctx.save(); ctx.strokeStyle = '#f87171'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
             ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y0); ctx.stroke(); ctx.restore();
             const txt = S.mode === 'partial' ? `▼ t = ${TC} s: reaction stops early (both reactants remain)`
                       : S.lr === -1 ? `▼ t = ${TC} s: both reactants used up together`
                       : `▼ t = ${TC} s: ${sp[S.lr].uni} (limiting reagent) used up, reaction stops`;
             ctx.font = `700 11px ${FONT}`; ctx.textBaseline = 'middle';
             const w = ctx.measureText(txt).width, cx = clamp(x, x0 + w / 2, W - 4 - w / 2);
-            ctx.textAlign = 'center'; ctx.fillStyle = '#fde047'; ctx.fillText(txt, cx, 11);
+            ctx.textAlign = 'center'; ctx.fillStyle = '#fca5a5'; ctx.fillText(txt, cx, 11);
         }
     }
 
@@ -987,12 +1042,12 @@ function drawGraph() {
     // highlight markers and labels on top
     if (done) {
         const ring = (x, y, color) => { ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.lineWidth = 2.5; ctx.strokeStyle = color; ctx.stroke(); };
-        if (S.gh.lr && S.mode === 'complete') for (let i = 0; i < S.R; i++) if (S.lr === -1 || i === S.lr) ring(X(TC), Y(0), '#facc15');
+        if (S.gh.lr && S.mode === 'complete') for (let i = 0; i < S.R; i++) if (S.lr === -1 || i === S.lr) ring(X(TC), Y(0), '#f87171');
         for (const l of lab) if (!l.noRing) ring(X(TC), l.ly, l.color);
         spread(lab, 20, y1 + 10, y0 - 10);
         ctx.font = `700 11px ${FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
         for (const l of lab) {
-            const w = ctx.measureText(l.text).width, rx = Math.max(x0 + w + 12, Math.min(X(TC) + 20 + w, W - 12));
+            const w = ctx.measureText(l.text).width, rx = Math.max(x0 + w + 12, X(TC) - 16);       // to the left of the ring, above its dashed line
             ctx.fillStyle = 'rgba(15,23,42,0.94)'; ctx.strokeStyle = l.color; ctx.lineWidth = 1;
             ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(rx - w - 8, l.y - 9, w + 16, 18, 5); else ctx.rect(rx - w - 8, l.y - 9, w + 16, 18); ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#fff'; ctx.fillText(l.text, rx, l.y + 0.5);
@@ -1023,13 +1078,13 @@ function drawGraph() {
 
 // ───────────────────────── Rendering: static pieces ─────────────────────────
 const PTYPES = [
-    ['single', 'Type 1: One reactant (the other is in excess)'],
-    ['lim', 'Type 2: Limiting reagent + theoretical yield'],
-    ['limex', 'Type 3: Limiting reagent + excess left over'],
-    ['pct', 'Type 4: Percent yield (the reaction stops early)'],
-    ['rev', 'Type 5: Reverse (how much reactant is needed?)'],
+    ['single', 'TYPE 1: Calculate theoretical yield from one reactant (assuming the other is in excess)'],
+    ['lim', 'TYPE 2: Determine limiting reagent and calculate the theoretical yield'],
+    ['limex', 'TYPE 3: Calculate the amount of reagent in excess left over after the reaction is complete'],
+    ['pct', 'TYPE 4: Calculate the percent yield'],
+    ['rev', 'TYPE 5: Calculate the amount of reactant needed to make a given amount of product'],
 ];
-const ULEVELS = { mol: 'Level 1: MOLES', g: 'Level 2: GRAMS', vol: 'Level 3: VOLUME & DENSITY', sol: 'Level 4, Advanced: MOLARITY' };
+const ULEVELS = { mol: 'LEVEL 1: MOLES', g: 'LEVEL 2: GRAMS', vol: 'LEVEL 3: VOLUME & DENSITY', sol: 'LEVEL 4, ADVANCED: MOLARITY' };
 const UN_NOTE = {
     mol: 'Amounts are in moles.', g: 'Amounts are in grams. Molar masses are hidden until you ask for them.',
     vol: 'Pure liquids and solids are measured by volume with the density given, so there is an extra volume → mass step. Other reactants are in grams.',
@@ -1059,13 +1114,20 @@ function renderStatic() {
     ts.innerHTML = (S.pick.type ? '' : '<option value="" selected disabled>Select a problem type…</option>') + PTYPES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
     if (S.pick.type) ts.value = S.ptype;
     const rs = $('rxn-select'); let h = has ? '' : '<option value="" selected disabled>Select a reaction…</option>';
-    for (const t in TYPES) h += `<optgroup label="${TYPES[t]}">` + RX.map((rx, i) => (rx.t === t ? `<option value="${i}" ${rxnOK(rx) ? '' : 'disabled'}>${eqText(rx, true)}</option>` : '')).join('') + '</optgroup>';
+    h += RX.map((rx, i) => `<option value="${i}">${eqText(rx, true)}</option>`).join('');
     rs.innerHTML = h; if (has) rs.value = S.idx; rs.disabled = !S.pick.type;
+    // the visible list: one line per reaction, its text colored by how hard the equation is to balance
+    let ddH = '';
+    for (const t in TYPES) ddH += `<div class="dd-grp">${TYPES[t]}</div>` + RX.map((rx, i) => i).filter(i => RX[i].t === t).sort((a, b) => rxDiff(RX[a]) - rxDiff(RX[b]) || a - b)
+        .map(i => `<button type="button" role="option" class="dd-opt${has && i === S.idx ? ' sel' : ''}" data-v="${i}" aria-selected="${has && i === S.idx}" style="color:${DIFF[rxDiff(RX[i])]}" ${rxnOK(RX[i]) ? '' : 'disabled'}>${eqText(RX[i], true)}</button>`).join('');
+    $('rxn-list').innerHTML = ddH; $('rxn-btn').disabled = !S.pick.type;
+    $('rxn-cur').textContent = has ? eqText(S.rx, true) : 'Select a reaction…'; $('rxn-cur').style.color = has ? DIFF[rxDiff(S.rx)] : '';
     document.querySelectorAll('#seg-unit button').forEach(b => { b.classList.toggle('on', S.pick.level && b.dataset.v === S.unit); b.disabled = !has || !qualifies(S.rx, b.dataset.v); });
     $('mode-note').innerHTML = !has ? 'Levels 3 and 4 are offered when the reaction has a pure liquid or solid reactant (Level 3) or a dissolved reactant (Level 4).'
         : S.pick.level ? UN_NOTE[S.unit] : (qualifies(S.rx, 'vol') ? '' : 'Level 3 needs a pure liquid or solid reactant. ') + (qualifies(S.rx, 'sol') ? '' : 'Level 4 needs a dissolved (aq) reactant.');
+    $('btn-rand-all').disabled = !S.pick.type;
     $('btn-cont1').style.display = allPicked() ? '' : 'none';
-    $('sum1').innerHTML = allPicked() ? `${PTYPES.find(p => p[0] === S.ptype)[1].replace(/:.*/, '')} · ${eqText(S.rx, true)} · ${ULEVELS[S.unit].replace(/, Advanced/, '')}` : '';
+    $('sum1').innerHTML = allPicked() ? `${PTYPES.find(p => p[0] === S.ptype)[1].replace(/:.*/, '')} · ${eqText(S.rx, true)} · ${ULEVELS[S.unit].replace(/, ADVANCED/, '')}` : '';
     // right-hand panel
     if (!has) {
         $('rxn-type').style.display = 'none'; $('equation').innerHTML = '<span class="ph">Choose a problem on the left to begin</span>';
@@ -1100,7 +1162,7 @@ function renderStatic() {
         const [lo, hi, step] = rangeOf(i);
         h += `<div class="amt-row">${name(sp[i])}<div class="amt-ctl">${ctl(i, lo, hi, step, S.amt[i], fUnit(i), sp[i].color, 'Amount of ' + sp[i].name)}${form(i) === 'sol' ? concIn(i) : ''}</div>${facts(i)}</div>`;
     }
-    if (!rev && sp.length - R > 1) h += `<div class="amt-row info"><div class="amt-name">${lt()}${dotHTML(sp[S.tp])}<span class="nm" style="font-size:0.8rem">Product to calculate:</span><select data-act="tp" aria-label="Product">${sp.slice(R).map((s, k) => `<option value="${R + k}" ${R + k === S.tp ? 'selected' : ''}>${s.uni} (${s.name})</option>`).join('')}</select></div></div>`;
+    if (!rev && S.ptype !== 'limex' && sp.length - R > 1) h += `<div class="amt-row info"><div class="amt-name">${lt()}${dotHTML(sp[S.tp])}<span class="nm" style="font-size:0.8rem">Product to calculate:</span><select data-act="tp" aria-label="Product">${sp.slice(R).map((s, k) => `<option value="${R + k}" ${R + k === S.tp ? 'selected' : ''}>${s.uni} (${s.name})</option>`).join('')}</select></div></div>`;
     $('amounts').innerHTML = h;
     $('amt-h').textContent = rev ? 'SET THE AMOUNT OF PRODUCT YOU WANT' : single && R === 2 ? 'SET THE GIVEN AMOUNT' : 'SET THE STARTING AMOUNTS';
     $('sum2').innerHTML = givensHTML();
@@ -1178,7 +1240,7 @@ function labelOf(k) {          // "3.B.ii" for a step in section 3
 function nextStep() {
     if (S.stage === 1) {
         if (!S.pick.type) return { key: '1a', sel: '#pk-type', text: '<b>1.A.</b> Select a problem type.' };
-        if (!S.pick.rxn) return { key: '1b', sel: '#pk-rxn', text: '<b>1.B.</b> Select a reaction, or press SELECT RANDOM PROBLEM.' };
+        if (!S.pick.rxn) return { key: '1b', sel: '#pk-rxn', text: '<b>1.B.</b> Select a reaction, or press SELECT A RANDOM REACTION.' };
         if (!S.pick.level) return { key: '1c', sel: '#pk-level', text: '<b>1.C.</b> Select a level of difficulty.' };
         return { key: '1d', sel: '#btn-cont1', text: 'Your problem is chosen. Press CONTINUE to set the amounts.' };
     }
@@ -1192,7 +1254,8 @@ function nextStep() {
         if (Q.hold === k) return { key: 'next-' + k, sel: '#questions [data-act="next"]', text: qOf(k).st === 'revealed' ? 'Study the worked solution, then press CONTINUE.' : '✓ Correct. Press CONTINUE to go on to the next step.' };
         return { key: k, sel: `#questions [data-step="${k}"]`, text: `<b>${labelOf(k)}</b> ${ITEM_T[k]()}.` };
     }
-    for (const [id, text] of EXPLORE) if (!S.used.has(id)) return { key: id, sel: '#' + id, text };
+    const noEx = S.mode === 'complete' && S.R === 1;        // a single reactant that reacts completely leaves nothing over
+    for (const [id, text] of EXPLORE) if (!S.used.has(id) && !(noEx && /-ex$/.test(id))) return { key: id, sel: '#' + id, text };
     return { key: 'new', sel: '#btn-new', text: 'Problem complete. Start a new problem.' };
 }
 let lastGuide = null, guideNow = null;
@@ -1215,13 +1278,13 @@ function applyGuide(scroll) {
 // ───────────────────────── Section 3: the ordered list of things to do ─────────────────────────
 const MAIN = ['bal', 'lr', 'ty', 'ex', 'py'];           // the graded questions
 function groups() {
-    const notMol = S.unit !== 'mol', lim2 = isLim() && S.R === 2, rev = S.ptype === 'rev', g = [];
-    g.push({ id: 'bal', title: 'Balance the equation', items: ['bal'] });
-    if (lim2) g.push({ id: 'lr', title: 'Find the limiting reagent', items: [...(notMol ? ['cpMol'] : []), 'b1', 'cpNeed', 'lr'] });
-    g.push({ id: 'ty', title: rev ? 'Find the amount of reactant needed' : S.ptype === 'single' ? 'Find the amount of product' : 'Find the theoretical yield', items: [...(notMol && !lim2 ? ['cpMol'] : []), 'b2', ...(notMol ? ['cpProd'] : []), 'ty'] });
-    if (S.ptype === 'limex' && S.R === 2) g.push({ id: 'ex', title: 'Find the excess left over', items: ['ex'] });
-    g.push({ id: 'run', title: 'Run the reaction', items: ['run'] });
-    if (S.ptype === 'pct') g.push({ id: 'py', title: 'Find the percent yield', items: ['py'] });
+    const lim2 = isLim() && S.R === 2, rev = S.ptype === 'rev', g = [];
+    g.push({ id: 'bal', title: 'BALANCE THE EQUATION', items: ['bal'] });
+    if (lim2) g.push({ id: 'lr', title: 'FIND THE LIMITING REAGENT', items: ['b1', 'cpNeed', 'lr'] });
+    if (S.ptype !== 'limex') g.push({ id: 'ty', title: rev ? 'CALCULATE THE REACTANT NEEDED' : 'CALCULATE THE THEORETICAL YIELD', items: ['b2', 'ty'] });
+    else if (S.R === 2) g.push({ id: 'ex', title: 'CALCULATE THE EXCESS LEFT OVER', items: S.lr === 1 ? ['b3', 'ex'] : ['ex'] });   // a new table is only needed when the second reactant is limiting
+    g.push({ id: 'run', title: 'RUN THE REACTION', items: ['run'] });
+    if (S.ptype === 'pct') g.push({ id: 'py', title: 'CALCULATE THE PERCENT YIELD', items: ['py'] });
     return g;
 }
 const seq = () => groups().flatMap(g => g.items);
@@ -1234,7 +1297,7 @@ function curKey() {
 let probTok = 0;
 function resetQ() {
     const blank = () => ({ st: 'open', val: '', vals: [], ok: [], given: null, cols: [], slot: 'b', err: null, order: null, sel: null, tries: 0, fb: null, hints: 0 });
-    for (const k of ['cpMol', 'b1', 'cpNeed', 'lr', 'b2', 'cpProd', 'ty', 'ex', 'py', 'run']) Q[k] = blank();
+    for (const k of ['b1', 'cpNeed', 'lr', 'b2', 'ty', 'b3', 'ex', 'py', 'run']) Q[k] = blank();
     if (!(isLim() && S.R === 2)) Q.lr.st = 'na';
     if (S.lr === -1) Q.ex.st = 'na';
     Q.hold = null; Q.peek = null; Q.anim = null; Q.tok = ++probTok;
@@ -1295,9 +1358,60 @@ const limIdx = () => (isLim() && S.R === 2 ? (S.lr >= 0 ? S.lr : 0) : (S.R === 1
 function wantChain(k) {            // the intended set-up for a builder step
     const bu = BU();
     if (k === 'b1') return chain(0, form(0), fKey(0), S.amt[0], 1, form(1));
+    if (k === 'b3') { const li = S.lr === 1 ? 1 : 0, e = 1 - li; return chain(li, form(li), fKey(li), S.amt[li], e, form(e)); }
     if (S.ptype === 'rev') return chain(S.tp, bu, bu + '|' + S.tp, S.target, S.given, form(S.given));
     const li = limIdx(); return chain(li, form(li), fKey(li), S.amt[li], S.tp, bu);
 }
+// ── What each table is for, in words ──
+const uWord = i => ({ mol: 'moles', g: 'grams', vol: volU(S.sp[i]) === 'mL' ? 'milliliters' : 'cubic centimeters', sol: 'milliliters' }[form(i)]) + (form(i) === 'sol' ? ' of solution' : '');
+const bWord = () => (BU() === 'g' ? 'grams' : 'moles');
+function buildText(k) {
+    const sp = S.sp, bu = BU(), Pr = sp[S.tp], two = S.R === 2;
+    const how = what => ` To address this question, set up a dimensional analysis table to convert ${what}; use the interface below to set up your conversions.`;
+    if (k === 'b1') return { ask: `How many ${uWord(1)} of ${cf(sp[1])} are needed to react with <b>${amtOf(0, S.amt[0], cf)}</b>?` + how('one reactant to the other'),
+                             end: `the number of ${uWord(1)} of ${cf(sp[1])} needed to react with the starting quantity of ${cf(sp[0])}` };
+    if (k === 'b3') { const li = S.lr === 1 ? 1 : 0, e = 1 - li;
+        return { ask: `How many ${uWord(e)} of ${cf(sp[e])} react with <b>${amtOf(li, S.amt[li], cf)}</b>, the limiting reagent?` + how('one reactant to the other'),
+                 end: `the number of ${uWord(e)} of ${cf(sp[e])} that react with the starting quantity of ${cf(sp[li])}` }; }
+    if (S.ptype === 'rev') { const g = S.given;
+        return { ask: `How many ${uWord(g)} of ${cf(sp[g])} are needed to make <b>${f3(S.target)} ${bu} of ${cf(Pr)}</b>?${two ? ` The ${cf(sp[1 - g])} is in excess.` : ''}` + how('the product to the reactant'),
+                 end: `the number of ${uWord(g)} of ${cf(sp[g])} needed to make the starting quantity of ${cf(Pr)}` }; }
+    if (isLim() && two) return { ask: `How many ${bWord()} of ${cf(Pr)} can form from the limiting reagent? That amount is the theoretical yield.` + how('the limiting reagent to the product'),
+                                 end: `the number of ${bWord()} of ${cf(Pr)} that can form from the starting quantity of the limiting reagent` };
+    const g = limIdx();
+    return { ask: `How many ${bWord()} of ${cf(Pr)} can form from <b>${amtOf(g, S.amt[g], cf)}</b>?${two ? ` The ${cf(sp[1 - g])} is in excess.` : ''}` + how('the reactant to the product'),
+             end: `the number of ${bWord()} of ${cf(Pr)} that can form from the starting quantity of ${cf(sp[g])}` };
+}
+// ── Calculator work: turning a finished table into a number ──
+const BK = { cpNeed: 'b1', ty: 'b2', ex: 'b3' };          // the table each calculation uses
+const CALC_HEAD = '<b>PERFORM CALCULATION:</b> Use the dimensional analysis table you constructed above to calculate the desired quantity. When dividing by multiple quantities, be sure to properly use parentheses in your calculator.';
+function calcParts(k) {
+    const bk = BK[k], q = Q[bk], spec = buildSpec(bk), T = q.given !== null && q.st !== 'open' ? tilesOf(q, spec) : wantChain(bk), bots = T.filter(t => t.bu && t.bs !== '1');
+    return { T, top: T.filter(t => t.ts !== '1').map(t => t.ts), bot: bots.map(t => t.bs), bv: bots.map(t => t.bv), tv: T.reduce((p, t) => p * t.tv, 1) };
+}
+const prod = a => a.reduce((p, v) => p * v, 1);
+const kbd = t => `<kbd>${t}</kbd>`, kbl = t => `<kbd class="ln">${t}</kbd>`;
+const keysOf = c => (c.top.join(' × ') || '1') + (c.bot.length > 1 ? ` ÷ ( ${c.bot.join(' × ')} ) =` : c.bot.length ? ` ÷ ${c.bot[0]} =` : ' =');
+function calcHints(k) {
+    const c = calcParts(k), num = c.top.join(' × ') || '1', a = [];
+    a.push('Type only the numbers: units are not entered into a calculator. Multiply the numbers along the <b>top</b> of your table, then divide by <b>every</b> number along the <b>bottom</b>. Multiplying or dividing by 1 changes nothing, so the 1s can be skipped.');
+    if (c.bot.length > 1) {
+        a.push(`The safest way to divide by several numbers is to put the whole bottom row inside parentheses: ${kbl(keysOf(c))}`);
+        a.push(`Without parentheses you must press ÷ before <b>each</b> bottom number: ${kbl(`${num} ÷ ${c.bot.join(' ÷ ')} =`)} A very common slip is to type this instead: ${kbl(`${num} ÷ ${c.bot[0]} × ${c.bot.slice(1).join(' × ')} =`)} The calculator then <b>multiplies</b> by ${c.bot.slice(1).join(' and ')} instead of dividing, and shows ${f3(c.tv / c.bv[0] * prod(c.bv.slice(1)))}, which is not the answer.`);
+    } else if (c.bot.length) {
+        a.push(`There is one number to divide by here: ${kbl(keysOf(c))}`);
+        a.push('Check each number against your table as you type it, decimal point included. If the display looks far too big or too small, a ÷ was probably typed as a ×.');
+    } else a.push(`Nothing on the bottom is different from 1 here, so just multiply: ${kbl(keysOf(c))}`);
+    a.push(k === 'ex' ? 'That result is the amount that <b>reacted</b>. Subtract it from the starting amount, and round only after you subtract.' : 'Write the answer with its unit, and round to 3 significant figures only at the very end.');
+    return a;
+}
+function calcSlip(k, v) {          // "÷ a × b" typed where "÷ ( a × b )" was meant?
+    const c = calcParts(k);
+    for (let j = 1; j < c.bv.length; j++) if (near(v, c.tv / prod(c.bv.slice(0, j)) * prod(c.bv.slice(j))))
+        return `It looks as if the calculator <b>multiplied</b> by ${c.bot.slice(j).join(' and ')} instead of dividing. Put the bottom numbers in parentheses, ${kbd(`÷ ( ${c.bot.join(' × ')} )`)}, or press ÷ before each one.`;
+    return '';
+}
+function calcWorked(k, res) { const T = wantChain(BK[k]), b = T.filter(t => t.bu && t.bs !== '1'); return tbl(T, res) + `<div style="margin-top:0.35rem">On a calculator: ${kbl(keysOf({ top: T.filter(t => t.ts !== '1').map(t => t.ts), bot: b.map(t => t.bs) }))}</div>`; }
 
 // ── Balancing ──
 function balVals() { return S.sp.map((s, i) => { const v = String(S.bal.vals[i] ?? '').trim(); return v === '' ? 1 : (/^\d+$/.test(v) ? parseInt(v, 10) : NaN); }); }
@@ -1339,28 +1453,20 @@ function balSolution() {
 
 // ── Checkpoints: intermediate values ──
 function cpFields(k) {
-    const sp = S.sp, Pr = sp[S.tp], rev = S.ptype === 'rev', out = [];
-    const mols = i => { if (form(i) === 'vol') out.push({ lab: `mass of ${sp[i].html}`, u: 'g', ans: S.amt[i] * sp[i].dens }); out.push({ lab: `moles of ${sp[i].html}`, u: 'mol', ans: toMol(i, S.amt[i]) }); };
-    if (k === 'cpMol') { if (rev) out.push({ lab: `moles of ${Pr.html} wanted`, u: 'mol', ans: S.target / Pr.M }); else if (isLim() && S.R === 2) { mols(0); mols(1); } else mols(limIdx()); }
-    else if (k === 'cpNeed') out.push({ lab: `${sp[1].html} needed to react with all of the ${sp[0].html}`, u: form(1) === 'sol' ? 'mL of solution' : fUnit(1), ans: fromMol(1, S.n0[0] * sp[1].coef / sp[0].coef) });
-    else if (rev) out.push({ lab: `moles of ${sp[S.given].html} needed`, u: 'mol', ans: S.n0[S.given] });
-    else out.push({ lab: `moles of ${Pr.html} that can form`, u: 'mol', ans: Pr.coef * S.xiMax });
-    return out;
+    const sp = S.sp;
+    return [{ lab: `${sp[1].html} needed to react with ${amtOf(0, S.amt[0])}`, u: form(1) === 'sol' ? 'mL of solution' : fUnit(1), ans: fromMol(1, S.n0[0] * sp[1].coef / sp[0].coef) }];
 }
-const CP_ASK = { cpMol: () => '<b>Convert to moles.</b> The mole ratio only works with moles, so convert what you are given first.',
-                 cpNeed: () => '<b>Calculate it.</b> Multiply out the set-up you just built: tops multiplied together, divided by the bottoms.',
-                 cpProd: () => (S.ptype === 'rev' ? '<b>Moles of reactant.</b> Stop your set-up at moles: how many moles of reactant are needed?' : '<b>Moles of product.</b> Stop your set-up at moles: how many moles of product can form?') };
 function cpCard(k, rn) {
     const q = Q[k], F = cpFields(k), open = q.st === 'open';
-    return `<div class="q-card ${cardCls(q)}" data-step="${k}">${head(rn, CP_ASK[k]())}${remind(k)}
+    return `<div class="q-card ${cardCls(q)}" data-step="${k}">${head(rn, CALC_HEAD)}${remind(k)}
         ${F.map((f, i) => `<div class="q-in"><span class="cp-lab">${f.lab}</span><input class="num-in" data-cp="${k}" data-i="${i}" type="text" inputmode="decimal" autocomplete="off" placeholder="?" value="${esc(q.vals[i] ?? '')}" ${open ? '' : 'disabled'} aria-label="${f.lab.replace(/<[^>]+>/g, '')}"><span class="u">${f.u}</span>${q.ok[i] === true ? '<span class="ok">✓</span>' : q.ok[i] === false ? '<span class="no">✗</span>' : ''}</div>`).join('')}
-        ${open ? `<div class="q-in"><button class="cp-btn b-blue" data-act="cp-check" data-k="${k}">CHECK</button></div>` : ''}${fbHTML(q)}${helpHTML(k)}</div>`;
+        ${open ? `<div class="q-in"><button class="cp-btn b-blue" data-act="cp-check" data-k="${k}">CHECK</button><span class="sf">3 significant figures</span></div>` : ''}${fbHTML(q)}${helpHTML(k)}</div>`;
 }
 function checkCP(k) {
     const q = Q[k], F = cpFields(k); if (q.st !== 'open') return; q.tries++;
-    q.ok = F.map((f, i) => { const pn = parseNum(q.vals[i] ?? ''); return pn ? near(pn.v, f.ans) : false; });
-    if (q.ok.every(Boolean)) { q.st = 'correct'; q.fb = { c: 'right', h: '✓ Correct.' }; hold(k); return renderQA(); }
-    q.fb = { c: 'warn', h: '✗ Check the value' + (F.length > 1 ? 's' : '') + ' marked ✗, then try again. The hint button below can help.' }; renderQA();
+    const pn = parseNum(q.vals[0] ?? ''); q.ok = [pn ? near(pn.v, F[0].ans) : false];
+    if (q.ok[0]) { q.st = 'correct'; q.fb = { c: 'right', h: `✓ Correct: ${f3(F[0].ans)} ${F[0].u}.` }; hold(k); return renderQA(); }
+    q.fb = { c: 'warn', h: '✗ Not quite. ' + ((pn && calcSlip(k, pn.v)) || 'Your table is right, so check how the numbers went into the calculator. The hints below walk through the keystrokes.') }; renderQA();
 }
 
 // ── Build-the-set-up: the student places the top and the bottom of every conversion factor ──
@@ -1369,7 +1475,12 @@ function buildSpec(k) {
     const sp = S.sp, R = S.R, bu = BU(), tp = S.tp, pkey = bu + '|' + tp, givens = [], chips = [];
     const chip = (v, s, u) => { if (!chips.some(c => c.u === u && c.s === s)) chips.push({ v, s, u }); };
     let routes, target, correct, goal, short;
-    if (k === 'b1') {
+    if (k === 'b3') {
+        const li = S.lr === 1 ? 1 : 0, e = 1 - li;
+        givens.push(givenT(fKey(0), S.amt[0]), givenT(fKey(1), S.amt[1])); routes = [chain(li, form(li), fKey(li), S.amt[li], e, form(e))];
+        target = fKey(e); correct = fromMol(e, S.n0[li] * sp[e].coef / sp[li].coef);
+        goal = ''; short = `${sp[e].html} that reacts with the ${sp[li].html}`;
+    } else if (k === 'b1') {
         givens.push(givenT(fKey(0), S.amt[0]), givenT(fKey(1), S.amt[1])); routes = [chain(0, form(0), fKey(0), S.amt[0], 1, form(1))];
         target = fKey(1); correct = fromMol(1, S.n0[0] * sp[1].coef / sp[0].coef);
         goal = `Goal: how much ${cf(sp[1])} is needed to react with all of the ${cf(sp[0])}.`; short = `${sp[1].html} needed by the ${sp[0].html}`;
@@ -1467,15 +1578,15 @@ function buildTable(k, q, spec, live) {          // live: the open column and it
     const caps = !live && q.st === 'revealed';
     return `<div class="da-wrap"><div class="da">${cols.map((c, p) => `<div class="fac">${cell(c, 'top', p)}${cell(c, 'bot', p)}${caps ? `<div class="cap">${c.given ? 'given' : capOf({ k: 'f', tu: c.t.u, bu: c.b.u })}</div>` : ''}</div>`).join('')}</div></div>`;
 }
-function buildPrompt(q, spec, ev) {        // the green "current step" box under the table
-    if (q.given === null) return `<b>Start.</b> Tap the given amount you are starting from. It goes on top, over 1.`;
+function buildPrompt(k, q, spec, ev) {     // the green "current step" box under the table
+    if (q.given === null) return 'Select the starting quantity needed in the dimensional analysis table.';
     const col = q.cols[q.cols.length - 1], n = q.cols.length, top = col && col.t !== null ? spec.chips[col.t] : null, bot = col && col.b !== null ? spec.chips[col.b] : null;
-    if (!col || colDone(q, col)) return 'Check the message above, then use UNDO or CLEAR to fix the set-up.';
-    const goal = ` <span class="sf">Goal unit: ${uH(spec.target)}.</span>`;
-    if (q.slot === 'b') return top ? `<b>Conversion factor ${n}: the bottom.</b> Tap the quantity that is equal to ${qH(top)} and whose unit cancels ${unitsLeft(ev)}.` + goal
-                               : `<b>Conversion factor ${n}: the bottom.</b> The unit left on top is ${unitsLeft(ev)}. Tap the quantity that will <b>cancel</b> it: same unit, same substance. It goes on the bottom.` + goal;
-    return bot ? `<b>Conversion factor ${n}: the top.</b> What is <b>equal to</b> ${qH(bot)}? Tap it. Its unit is where the calculation heads next.` + goal
-               : `<b>Conversion factor ${n}: the top.</b> Tap the quantity for the top. Its unit is where the calculation heads next. Then fill the bottom.` + goal;
+    if (!col || colDone(q, col)) return 'Check the message above, then use UNDO or CLEAR to fix the table.';
+    const goal = `<div class="goal">Remember, the end goal of this dimensional analysis table is to obtain ${buildText(k).end}.</div>`;
+    if (q.slot === 'b') return (top ? `<b>Conversion factor ${n}: the bottom.</b> Select the quantity that is equal to ${qH(top)} and whose unit cancels ${unitsLeft(ev)}.`
+                                    : `<b>Conversion factor ${n}: the bottom.</b> The unit left on top is ${unitsLeft(ev)}. Select the quantity that will <b>cancel</b> it: same unit, same substance. It goes on the bottom.`) + goal;
+    return (bot ? `<b>Conversion factor ${n}: the top.</b> What is <b>equal to</b> ${qH(bot)}? Select it. Its unit is where the calculation heads next.`
+                : `<b>Conversion factor ${n}: the top.</b> Select the quantity for the top. Its unit is where the calculation heads next. Then fill the bottom.`) + goal;
 }
 function trayHTML(k, q, spec) {
     const sp = S.sp, started = q.given !== null;
@@ -1486,15 +1597,16 @@ function trayHTML(k, q, spec) {
 }
 function bCard(k, rn) {
     const q = Q[k], spec = buildSpec(k), open = q.st === 'open', T = tilesOf(q, spec), ev = evalTiles(T);
-    return `<div class="q-card ${open ? (q.err ? 'warn' : '') : cardCls(q)}" data-step="${k}">${head(rn, `<b>Build the set-up.</b> ${spec.goal}` + (open ? ' Fill the table one cell at a time: for each conversion factor, choose the bottom and the top yourself.' : ''))}${open ? remind(k) : ''}
+    return `<div class="q-card ${open ? (q.err ? 'warn' : '') : cardCls(q)}" data-step="${k}">${head(rn, '<b>SETTING UP THE DIMENSIONAL ANALYSIS TABLE</b>')}
+        <div class="ask-q">${buildText(k).ask}</div>${open ? remind(k) : ''}
         ${buildTable(k, q, spec, open)}${T.length ? `<div class="da-res">= <b>? ${unitsLeft(ev)}</b></div>` : ''}
-        ${open ? (q.err ? `<div class="fb warn fade">✗ ${q.err.msg}${q.err.slot ? ' Tap a different quantity to replace it.' : ''}</div>` : '') + `<div class="fb step"><span class="lbl">CURRENT STEP</span>${buildPrompt(q, spec, ev)}</div>${trayHTML(k, q, spec)}
+        ${open ? (q.err ? `<div class="fb warn fade">✗ ${q.err.msg}${q.err.slot ? ' Select a different quantity to replace it.' : ''}</div>` : '') + `<div class="fb step"><span class="lbl">CURRENT STEP</span>${buildPrompt(k, q, spec, ev)}</div>${trayHTML(k, q, spec)}
             <div class="q-in"><button class="link-btn" data-act="b-undo" data-k="${k}">↶ undo the last factor</button><button class="link-btn" data-act="b-clear" data-k="${k}">clear the table</button></div>`
-          : q.st === 'correct' ? `<div class="fb right">✓ Set-up complete: every unit cancels except ${uH(spec.target)}. Keep this set-up in view: you will use it to calculate the number next.</div>` : ''}${helpHTML(k)}</div>`;
+          : q.st === 'correct' ? `<div class="fb right">✓ Table complete: every unit cancels except ${uH(spec.target)}. It stays in view for the calculation that comes next.</div>` : ''}${helpHTML(k)}</div>`;
 }
-function setupMini(k, rn) {         // a finished set-up stays in view for the calculations that use it
+function setupMini(k, rn) {         // a finished table stays in view for the calculation that uses it
     const q = Q[k], spec = buildSpec(k), ev = evalTiles(tilesOf(q, spec));
-    return `<div class="mini setup"><div class="ms-h">${rn ? `<span class="rn">${rn}.</span>` : ''}<span>Your set-up (${spec.short}):</span><span class="mk">✓</span></div>${buildTable(k, q, spec, false)}<div class="da-res">= <b>? ${unitsLeft(ev)}</b></div></div>`;
+    return `<div class="mini setup"><div class="ms-h">${rn ? `<span class="rn">${rn}.</span>` : ''}<span>Your dimensional analysis table (${spec.short}):</span><span class="mk">✓</span></div>${buildTable(k, q, spec, false)}<div class="da-res">= <b>? ${unitsLeft(ev)}</b></div></div>`;
 }
 function bPlace(k, ci, isGiven) {
     const q = Q[k], spec = buildSpec(k); if (q.st !== 'open') return;
@@ -1537,43 +1649,45 @@ function bFill(k) {                 // the worked answer: place the intended set
 function lrCard(rn) {
     const q = Q.lr, sp = S.sp, dis = q.st !== 'open';
     const opt = (v, label) => `<button class="opt ${q.sel === v ? 'sel' : ''} ${dis && S.lr === v ? 'ans' : ''}" data-act="lr-opt" data-v="${v}" ${dis ? 'disabled' : ''}>${label}</button>`;
-    return `<div class="q-card ${cardCls(q)}" data-step="lr">${head(rn, 'Which reactant is the <b>limiting reagent</b>?')}${remind('lr')}
+    return `<div class="q-card ${cardCls(q)}" data-step="lr">${head(rn, 'Which reactant is the <b>limiting reagent</b>? Based on your calculations above, determine which reactant will be used up first.')}${remind('lr')}
         <div class="q-opts">${sp.map((s, i) => opt(i, dotHTML(s) + `<span>${s.html}</span>`)).join('')}${opt(-1, 'There is no limiting reagent.')}</div>
         ${dis ? '' : `<div class="q-in"><button class="cp-btn b-blue" data-act="lr-check" ${q.sel === null ? 'disabled' : ''}>CHECK</button></div>`}${fbHTML(q)}${helpHTML('lr')}</div>`;
 }
 // What a step needs from earlier in the problem, repeated so nobody has to scroll back.
 function remind(k) {
-    const sp = S.sp, bu = BU(), lim2 = isLim() && S.R === 2, parts = [];
+    const sp = S.sp, bu = BU(), lim2 = isLim() && S.R === 2, parts = [], need = () => `${f3(fromMol(1, S.n0[0] * sp[1].coef / sp[0].coef))} ${aLab(1)}`;
     if (k === 'py') parts.push(`Theoretical yield (your earlier answer): <b>${f3(theo())} ${bu} ${sp[S.tp].html}</b>`);
     else if (k === 'lr') {
         parts.push(`Available: ${givensHTML().replace(' · ', ' and ')}`);
-        parts.push(`Needed: <b>${f3(fromMol(1, S.n0[0] * sp[1].coef / sp[0].coef))} ${aLab(1)}</b> to react with all of the ${sp[0].html}`);
+        parts.push(`Needed: <b>${need()}</b> to react with all of the ${sp[0].html}`);
     } else {
         parts.push(givensHTML());
-        if (lim2 && ['b2', 'cpProd', 'ty', 'ex'].includes(k)) parts.push(S.lr === -1 ? 'No limiting reagent (exact amounts)' : `Limiting reagent: <b>${sp[S.lr].html}</b>`);
-        if (k === 'ty' && S.unit !== 'mol') parts.push(S.ptype === 'rev' ? `You found <b>${f3(S.n0[S.given])} mol ${sp[S.given].html}</b>` : `You found <b>${f3(sp[S.tp].coef * S.xiMax)} mol ${sp[S.tp].html}</b>`);
+        if (lim2 && ['b2', 'ty', 'b3', 'ex'].includes(k)) parts.push(S.lr === -1 ? 'No limiting reagent (exact amounts)' : `Limiting reagent: <b>${sp[S.lr].html}</b>`);
+        if (k === 'ex' && S.lr === 0) parts.push(`${sp[1].html} that reacts with all of the ${sp[0].html} (from section B): <b>${need()}</b>`);
     }
     return `<div class="remind"><span class="lbl">${k === 'py' || k === 'lr' ? 'REMINDER' : 'GIVEN'}</span><span>${parts.join('<br>')}</span></div>`;
 }
 const numIn = (id, q, dis, label) => `<input class="num-in" id="${id}" type="text" inputmode="decimal" autocomplete="off" placeholder="?" value="${esc(q.val)}" ${dis ? 'disabled' : ''} aria-label="${label}">`;
 function tyCard(rn) {
-    const q = Q.ty, sp = S.sp, R = S.R, Pr = sp[S.tp], bu = BU(), dis = q.st !== 'open', np = sp.length - R, word = bu === 'g' ? 'grams' : 'moles';
-    const pick = np > 1 && S.ptype !== 'rev' && !dis && !resolved('b2') ? `<select data-act="tp" aria-label="Product">${sp.slice(R).map((s, k) => `<option value="${R + k}" ${R + k === S.tp ? 'selected' : ''}>${s.uni} (${s.name})</option>`).join('')}</select>` : Pr.html;
+    const q = Q.ty, sp = S.sp, R = S.R, Pr = sp[S.tp], bu = BU(), dis = q.st !== 'open', word = bWord();
     let ask, unit = `${bu} ${Pr.html}`;
     if (S.ptype === 'rev') {
-        const g = S.given, A = sp[g], f = form(g), tail = ` to make <b>${f3(S.target)} ${bu} of ${Pr.html}</b>?` + (R === 2 ? ` The ${sp[1 - g].html} is in excess.` : '');
-        ask = (f === 'vol' ? `What volume of ${A.html} (density ${f3(A.dens)} g/${volU(A)}) is <b>needed</b>` : f === 'sol' ? `What volume of ${f3(S.conc[g])} M ${A.html} solution is <b>needed</b>` : `How many ${f === 'g' ? 'grams' : 'moles'} of ${A.html} are <b>needed</b>`) + tail;
+        const g = S.given, A = sp[g], f = form(g), tail = ` to make <b>${f3(S.target)} ${bu} of ${Pr.html}</b>?`;
+        ask = (f === 'vol' ? `What volume of ${A.html} is <b>needed</b>` : f === 'sol' ? `What volume of ${f3(S.conc[g])} M ${A.html} solution is <b>needed</b>` : `How many ${f === 'g' ? 'grams' : 'moles'} of ${A.html} are <b>needed</b>`) + tail;
         unit = aLab(g);
-    } else if (S.ptype === 'single' && R === 2) ask = `How many ${word} of ${pick} can form from <b>${amtOf(S.given, S.amt[S.given])}</b>? The ${sp[1 - S.given].html} is in excess.`;
-    else if (S.ptype === 'single') ask = `How many ${word} of ${pick} can form from <b>${amtOf(0, S.amt[0])}</b>?`;
-    else ask = `What is the <b>theoretical yield</b> of ${pick}?`;
-    return `<div class="q-card ${cardCls(q)}" data-step="ty">${head(rn, ask)}${remind('ty')}
-        <div class="q-in">${numIn('in-ty', q, dis, 'Your answer')}<span class="u">${unit}</span>${dis ? '' : `<button class="cp-btn b-blue" data-act="ty-check">CHECK</button>`}<span class="sf">3 significant figures</span></div>${fbHTML(q)}${helpHTML('ty')}</div>`;
+    } else if (isLim() && R === 2) ask = `What is the <b>theoretical yield</b> of ${Pr.html}?`;
+    else ask = `How many ${word} of ${Pr.html} can form from <b>${amtOf(limIdx(), S.amt[limIdx()])}</b>?`;
+    return `<div class="q-card ${cardCls(q)}" data-step="ty">${head(rn, CALC_HEAD)}${remind('ty')}
+        <div class="q-in"><span class="cp-lab">${ask}</span>${numIn('in-ty', q, dis, 'Your answer')}<span class="u">${unit}</span></div>
+        ${dis ? '' : `<div class="q-in"><button class="cp-btn b-blue" data-act="ty-check">CHECK</button><span class="sf">3 significant figures</span></div>`}${fbHTML(q)}${helpHTML('ty')}</div>`;
 }
 function exCard(rn) {
     const q = Q.ex, sp = S.sp, e = exIdx(), E = sp[e], dis = q.st !== 'open';
-    return `<div class="q-card ${cardCls(q)}" data-step="ex">${head(rn, `How much ${E.html}${form(e) === 'sol' ? ' solution' : ''} is <b>left over</b> (unreacted) when the reaction is complete? You started with ${amtOf(e, S.amt[e])}.`)}${remind('ex')}
-        <div class="q-in">${numIn('in-ex', q, dis, 'Amount left over')}<span class="u">${aLab(e)}</span>${dis ? '' : `<button class="cp-btn b-blue" data-act="ex-check">CHECK</button>`}<span class="sf">round after subtracting</span></div>${fbHTML(q)}${helpHTML('ex')}</div>`;
+    const intro = S.lr === 1 ? CALC_HEAD + ` Your table gives the amount of ${E.html} that <b>reacts</b>. Subtract it from the starting amount to find what is left over.`
+        : `<b>PERFORM CALCULATION:</b> In section B you calculated how much ${E.html} reacts with all of the ${sp[S.lr].html}. Subtract that from the starting amount of ${E.html} to find what is left over.`;
+    return `<div class="q-card ${cardCls(q)}" data-step="ex">${head(rn, intro)}${remind('ex')}
+        <div class="q-in"><span class="cp-lab">${E.html}${form(e) === 'sol' ? ' solution' : ''} <b>left over</b> (unreacted) when the reaction is complete</span>${numIn('in-ex', q, dis, 'Amount left over')}<span class="u">${aLab(e)}</span></div>
+        ${dis ? '' : `<div class="q-in"><button class="cp-btn b-blue" data-act="ex-check">CHECK</button><span class="sf">round after subtracting</span></div>`}${fbHTML(q)}${helpHTML('ex')}</div>`;
 }
 function pyCard(rn) {
     const q = Q.py, Pr = S.sp[S.tp], bu = BU(), dis = q.st !== 'open';
@@ -1587,78 +1701,60 @@ function runCard(rn) {
     return `<div class="q-card" data-step="run">${head(rn, going ? 'The reaction is running. Watch the spheres and follow the amounts on the graph.' : '<b>Run the reaction</b> to check your prediction against the spheres and the graph.')}
         ${going ? '' : `<div class="q-in"><button class="run-btn" data-act="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> RUN THE REACTION</button></div>`}</div>`;
 }
-const CARD = { bal: balCard, cpMol: r => cpCard('cpMol', r), b1: r => bCard('b1', r), cpNeed: r => cpCard('cpNeed', r), lr: lrCard, b2: r => bCard('b2', r), cpProd: r => cpCard('cpProd', r), ty: tyCard, ex: exCard, run: runCard, py: pyCard };
+const CARD = { bal: balCard, b1: r => bCard('b1', r), cpNeed: r => cpCard('cpNeed', r), lr: lrCard, b2: r => bCard('b2', r), ty: tyCard, b3: r => bCard('b3', r), ex: exCard, run: runCard, py: pyCard };
+const TABLE_T = 'SETTING UP THE DIMENSIONAL ANALYSIS TABLE';
 const ITEM_T = {       // short name of each step, used for folded lines and the NEXT STEP bar
-    bal: () => 'Balance the equation', cpMol: () => 'Convert to moles', b1: () => 'Build the set-up that compares the two reactants',
-    cpNeed: () => `Calculate how much ${S.sp[1].html} is needed`, lr: () => 'Decide which reactant is the limiting reagent',
-    b2: () => (S.ptype === 'rev' ? 'Build the set-up for the reactant needed' : 'Build the set-up for the amount of product'),
-    cpProd: () => (S.ptype === 'rev' ? 'Calculate the moles of reactant' : 'Calculate the moles of product'),
-    ty: () => (S.ptype === 'rev' ? 'Calculate how much reactant is needed' : S.ptype === 'single' ? 'Calculate how much product can form' : 'Calculate the theoretical yield'),
-    ex: () => 'Calculate how much of the excess reactant is left over', run: () => 'Run the reaction', py: () => 'Calculate the percent yield',
+    bal: () => 'BALANCE THE EQUATION', b1: () => TABLE_T, b2: () => TABLE_T, b3: () => TABLE_T, cpNeed: () => 'PERFORM CALCULATION', ty: () => 'PERFORM CALCULATION', ex: () => 'PERFORM CALCULATION',
+    lr: () => 'IDENTIFY THE LIMITING REAGENT', run: () => 'RUN THE REACTION', py: () => 'CALCULATE THE PERCENT YIELD',
 };
 const DONE_T = {       // what a finished step folds down to
-    bal: () => eqBalanced(), cpMol: () => cpFields('cpMol').map(f => `${f3(f.ans)} ${f.u}`).join(', '), b1: () => 'set-up built', b2: () => 'set-up built',
+    bal: () => eqBalanced(), b1: () => 'table built', b2: () => 'table built', b3: () => 'table built',
     cpNeed: () => `${f3(cpFields('cpNeed')[0].ans)} ${aLab(1)} needed`, lr: () => (S.lr === -1 ? 'no limiting reagent' : `${S.sp[S.lr].html} is limiting`),
-    cpProd: () => `${f3(cpFields('cpProd')[0].ans)} mol`, ty: () => (S.ptype === 'rev' ? `${f3(ansMain())} ${aLab(S.given)}` : `${f3(theo())} ${BU()} ${S.sp[S.tp].html}`),
+    ty: () => (S.ptype === 'rev' ? `${f3(ansMain())} ${aLab(S.given)}` : `${f3(theo())} ${BU()} ${S.sp[S.tp].html}`),
     ex: () => (S.lr === -1 ? 'nothing is left over' : `${f3(ansEx())} ${aLab(exIdx())} left over`), run: () => 'reaction run', py: () => `${f3(pctCorrect())} %`,
 };
 
 // ── Hints and worked solutions, shown under the step they belong to ──
-const MM_KEYS = ['cpMol', 'cpNeed', 'cpProd', 'ty', 'ex'];
+const MM_KEYS = ['b1', 'b2', 'b3', 'cpNeed', 'ty', 'ex'];
+const TABLE_HINTS = (i, fi, j, fj, first) => [first + ` Road map: ${road(i, fi, j, fj)}.`,
+    'Start with the given amount over 1. For each conversion factor, fill the <b>bottom</b> first with the unit you want to cancel, then put on <b>top</b> the quantity that is equal to it. In a mole ratio, the substance you are heading <b>to</b> goes on top.',
+    'A molar mass belongs to one substance and is always for 1 mol. The coefficients from the balanced equation appear only in the mole ratio.'];
 const HINTS = {
     bal: () => { const o = balOrder(), last = o[o.length - 1]; return [
         'Atoms are conserved: every element needs the same number of atoms on both sides. Change only the coefficients in front of the formulas, never the subscripts inside them.',
         o.length > 1 ? `Balance one element at a time. Start with <b>${o[0].el}</b>` + (last.alone ? ` and leave <b>${last.el}</b> for last: it appears on its own as ${last.alone.html}, so changing that coefficient disturbs nothing else.` : ', then work through the others.') : 'Count the atoms of the element on each side and choose coefficients that make them equal.',
         'Use the atom count that now appears under the equation. It updates as you type, so change one coefficient at a time until every row matches.'];
     },
-    cpMol: () => {
-        const a = [], f = S.ptype === 'rev' ? 'g' : form(limIdx());
-        if (S.unit === 'vol') a.push('<b>Density</b> links volume and mass: mass = volume × density. Do that first for anything measured by volume.');
-        if (S.unit === 'sol') a.push('<b>Molarity</b> is moles of solute per liter of solution: moles = molarity × liters. Convert mL to L first.');
-        a.push('Moles = mass ÷ molar mass. Add up the atomic masses in the formula to get the molar mass (or press SHOW MOLAR MASSES).');
-        if (S.ptype !== 'rev') a.push(`Road map: <b>${pathOf(limIdx(), f).join(' → ')}</b>.`);
-        return a;
-    },
-    b1: () => [`You are heading from ${amtOf(0, S.amt[0])} to ${fUnit(1)} of ${S.sp[1].html}${form(1) === 'sol' ? ' solution' : ''}. Road map: ${road(0, form(0), 1, form(1))}.`,
-        'Start with the given amount over 1. For each conversion factor, fill the <b>bottom</b> first with the unit you want to cancel, then put on <b>top</b> the quantity that is equal to it.',
-        'A molar mass belongs to one substance and is always for 1 mol. The coefficients from the balanced equation appear only in the mole ratio.'],
-    cpNeed: () => ['Multiply the numbers on the top of your set-up together, then divide by each number on the bottom.', `Road map: ${road(0, form(0), 1, form(1))}.`],
+    b1: () => TABLE_HINTS(0, form(0), 1, form(1), `You are converting the ${S.sp[0].html} into the amount of ${S.sp[1].html} it needs.`),
+    b2: () => { const li = limIdx(); return S.ptype === 'rev' ? TABLE_HINTS(S.tp, BU(), S.given, form(S.given), 'This is a reverse problem: start from the product you want and head to the reactant.')
+        : TABLE_HINTS(li, form(li), S.tp, BU(), isLim() && S.R === 2 ? 'Start from the limiting reagent: it decides how much product can form.' : 'Start from the amount you are given.'); },
+    b3: () => { const li = S.lr === 1 ? 1 : 0, e = 1 - li; return TABLE_HINTS(li, form(li), e, form(e), `Start from the limiting reagent (${S.sp[li].html}) and find how much ${S.sp[e].html} reacts with it.`); },
+    cpNeed: () => calcHints('cpNeed'),
+    ty: () => calcHints('ty'),
     lr: () => { const need = fromMol(1, S.n0[0] * S.sp[1].coef / S.sp[0].coef), u = fUnit(1); return [
         'The <b>limiting reagent</b> is the reactant that runs out first. It is not always the one with the smaller amount.',
         `All of the ${S.sp[0].html} needs ${f3(need)} ${u} of ${S.sp[1].html}. You have ${f3(S.amt[1])} ${u}. Is that enough?`,
         `If you have <b>less</b> ${S.sp[1].html} than is needed, ${S.sp[1].html} runs out first. If you have <b>more</b> than is needed, ${S.sp[1].html} is in excess and ${S.sp[0].html} is limiting.`]; },
-    b2: () => { const rev = S.ptype === 'rev', li = limIdx(); return [
-        rev ? `This is a reverse problem: start from the product you want and head to the reactant. Road map: ${road(S.tp, BU(), S.given, form(S.given))}.`
-            : `${isLim() && S.R === 2 ? 'Start from the limiting reagent. ' : ''}Road map: ${road(li, form(li), S.tp, BU())}.`,
-        'For each conversion factor, fill the <b>bottom</b> first with the unit you want to cancel, then put on <b>top</b> the quantity that is equal to it. In the mole ratio, the substance you are heading <b>to</b> goes on top.',
-        'A molar mass belongs to one substance and is always for 1 mol. The coefficients from the balanced equation appear only in the mole ratio.']; },
-    cpProd: () => ['Use only the first part of your set-up: stop as soon as the unit is moles of the substance you are heading to.', 'Multiply the tops together and divide by the bottoms.'],
-    ty: () => ['Multiply out the whole set-up you built: tops multiplied together, divided by the bottoms.', BU() === 'g' && S.ptype !== 'rev' ? 'You already have the moles of product. One more factor, the molar mass of the product, turns moles into grams.' : 'Check that the unit left at the end is the unit the question asks for.'],
-    ex: () => { const e = exIdx(); return ['<b>Excess left over = starting amount − amount that reacted.</b>', `Use the limiting reagent (${S.sp[S.lr].html}) to find how much ${S.sp[e].html} reacts, in the same units it was given in.`, 'Keep an extra digit in the amount that reacted and round only after you subtract.']; },
+    ex: () => (S.lr === 1 ? calcHints('ex') : ['<b>Excess left over = starting amount − amount that reacted.</b>',
+        `The amount of ${S.sp[1].html} that reacts is the amount you calculated in section B. The starting amount is in the blue box above.`,
+        'On the calculator this is one subtraction. Round to 3 significant figures only after you subtract.']),
     py: () => ['<b>Percent yield = (actual yield ÷ theoretical yield) × 100.</b>', 'The theoretical yield is the answer you calculated before running the reaction. The actual yield is the amount reported above.'],
 };
+const TABLE_SOLN = 'Read the table from left to right: each factor cancels the unit in front of it, and the last unit standing is the one you want.';
 const SOLN = {
     bal: balSolution,
-    cpMol: () => {
-        const sp = S.sp, Pr = sp[S.tp], one = i => { const f = form(i), T = [givenT(fKey(i), S.amt[i]), ...facToMol(i, f)]; return tbl(T, `${f3(toMol(i, S.amt[i]))} mol ${cf(sp[i])}`) + (f === 'vol' ? '<div class="sf">Density first (volume → mass), then molar mass (mass → moles).</div>' : f === 'sol' ? '<div class="sf">mL → L, then molarity (L → moles).</div>' : ''); };
-        if (S.ptype === 'rev') return tbl([givenT('g|' + S.tp, S.target), ...facToMol(S.tp, 'g')], `${f3(S.target / Pr.M)} mol ${cf(Pr)}`);
-        return isLim() && S.R === 2 ? one(0) + one(1) : one(limIdx());
-    },
-    b1: () => 'Read the chain from left to right: each factor cancels the unit in front of it, and the last unit standing is the one you want.',
-    b2: () => 'Read the chain from left to right: each factor cancels the unit in front of it, and the last unit standing is the one you want.',
-    cpNeed: () => tbl(wantChain('b1'), `${f3(cpFields('cpNeed')[0].ans)} ${aLab(1, cf)} needed`),
+    b1: () => TABLE_SOLN, b2: () => TABLE_SOLN, b3: () => TABLE_SOLN,
+    cpNeed: () => calcWorked('cpNeed', `${f3(cpFields('cpNeed')[0].ans)} ${aLab(1, cf)} needed`),
     lr: () => { const sp = S.sp, A = sp[0], B = sp[1], lr = S.lr, need = fromMol(1, S.n0[0] * B.coef / A.coef), have = S.amt[1];
         return `<div class="cmp"><div><small>${cf(B)} needed</small><b>${f3(need)} ${fUnit(1)}</b></div><div><small>${cf(B)} available</small><b>${f3(have)} ${fUnit(1)}</b></div></div>` +
             (lr === 1 ? `You have <b>less</b> ${cf(B)} than the ${cf(A)} needs, so the ${cf(B)} runs out first: <span class="ans-hl">${cf(B)} is the limiting reagent</span>. When it is gone the reaction stops, and some ${cf(A)} is left over (in excess).`
            : lr === 0 ? `You have <b>more</b> ${cf(B)} than the ${cf(A)} needs, so ${cf(B)} is in excess. The ${cf(A)} runs out first: <span class="ans-hl">${cf(A)} is the limiting reagent</span>.`
                       : `You have <b>exactly</b> the amount of ${cf(B)} that the ${cf(A)} needs, so <span class="ans-hl">there is no limiting reagent</span>. The reactants are in the stoichiometric ratio and run out together.`); },
-    cpProd: () => { const sp = S.sp; if (S.ptype === 'rev') return tbl(chain(S.tp, BU(), BU() + '|' + S.tp, S.target, S.given, 'mol'), `${f3(S.n0[S.given])} mol ${cf(sp[S.given])}`);
-        const li = limIdx(); return tbl(chain(li, form(li), fKey(li), S.amt[li], S.tp, 'mol'), `${f3(sp[S.tp].coef * S.xiMax)} mol ${cf(sp[S.tp])}`); },
     ty: () => { const sp = S.sp, Pr = sp[S.tp], bu = BU();
-        if (S.ptype === 'rev') return tbl(wantChain('b2'), `${f3(ansMain())} ${aLab(S.given, cf)}`) + (S.R === 2 ? `<div class="sf" style="margin-top:0.3rem">This assumes there is enough ${sp[1 - S.given].html} (it is in excess).</div>` : '');
-        return tbl(wantChain('b2'), `${f3(theo())} ${bu} ${cf(Pr)}`) + `<div style="margin-top:0.35rem">This is the most product the mixture can make: <span class="ans-hl">${f3(theo())} ${bu} ${cf(Pr)}</span></div>`; },
+        if (S.ptype === 'rev') return calcWorked('ty', `${f3(ansMain())} ${aLab(S.given, cf)}`) + (S.R === 2 ? `<div class="sf" style="margin-top:0.3rem">This assumes there is enough ${sp[1 - S.given].html} (it is in excess).</div>` : '');
+        return calcWorked('ty', `${f3(theo())} ${bu} ${cf(Pr)}`) + `<div style="margin-top:0.35rem">This is the most product the mixture can make: <span class="ans-hl">${f3(theo())} ${bu} ${cf(Pr)}</span></div>`; },
     ex: () => { const sp = S.sp, li = S.lr, e = 1 - li, L = sp[li], E = sp[e], used = fromMol(e, S.n0[li] * E.coef / L.coef), u = fUnit(e), f4 = x => String(Number(x.toPrecision(4)));
-        return `<div>The ${cf(E)} is in excess, so only part of it reacts. First find how much reacts with all of the ${cf(L)}:</div>` + tbl(chain(li, form(li), fKey(li), S.amt[li], e, form(e)), `${f4(used)} ${aLab(e, cf)} reacted`) +
+        return (li === 1 ? calcWorked('ex', `${f4(used)} ${aLab(e, cf)} reacted`) : `<div>From section B, all of the ${cf(L)} reacts with <b>${f4(used)} ${u}</b> of ${cf(E)}.</div>`) +
             `<div style="margin-top:0.35rem">left over = started with − reacted = ${f3(S.amt[e])} ${u} − ${f4(used)} ${u} = <span class="ans-hl">${f3(ansEx())} ${aLab(e, cf)}</span></div><div class="sf" style="margin-top:0.25rem">Keep an extra digit in the amount that reacted, and round only after you subtract.</div>`; },
     py: () => { const Pr = S.sp[S.tp], bu = BU(); return `percent yield = <span class="frac"><span>actual yield</span><span>theoretical yield</span></span> × 100 = <span class="frac"><span>${actualStr()} ${bu} ${cf(Pr)}</span><span>${f3(theo())} ${bu} ${cf(Pr)}</span></span> × 100 = <span class="ans-hl">${f3(pctCorrect())} %</span><div class="sf" style="margin-top:0.3rem">The units cancel, so a percent yield has no units.</div>`; },
 };
@@ -1676,7 +1772,7 @@ function showSteps(k) {
     const q = qOf(k); if (q.st !== 'open') return;
     q.st = 'revealed'; q.fb = null; if (MAIN.includes(k)) SC.streak = 0;
     if (k === 'bal') { renderStatic(); updateLive(); }
-    else if (k === 'b1' || k === 'b2') bFill(k);
+    else if (/^b\d$/.test(k)) bFill(k);
     else if (k.startsWith('cp')) { q.vals = cpFields(k).map(f => f3(f.ans)); q.ok = q.vals.map(() => true); }
     else if (k === 'lr') q.sel = S.lr; else if (k === 'ty') q.val = f3(ansMain()); else if (k === 'ex') q.val = f3(ansEx()); else if (k === 'py') q.val = f3(pctCorrect());
     Q.hold = k; renderQA(true);
@@ -1699,7 +1795,7 @@ function renderQuestions() {
         el.querySelector('.grp-pad').innerHTML = !(open || done) ? '' : g.items.map((k, ii) => {
             const rn = multi ? ROMAN[ii] : '';
             if (k === cur) return CARD[k](rn);
-            if (resolved(k) && (k === 'b1' || k === 'b2') && isCur) return setupMini(k, rn);
+            if (resolved(k) && /^b\d$/.test(k) && isCur) return setupMini(k, rn);
             if (resolved(k)) return `<div class="mini done">${rn ? `<span class="rn">${rn}.</span>` : ''}<span>${ITEM_T[k]()}: <b>${DONE_T[k]()}</b></span><span class="mk">✓</span></div>`;
             return `<div class="mini">${rn ? `<span class="rn">${rn}.</span>` : ''}<span>${ITEM_T[k]()}</span><span class="mk">🔒</span></div>`;
         }).join('');
@@ -1768,7 +1864,7 @@ function checkTY() {
             }
         }
     }
-    q.fb = { c: 'warn', h: '✗ Not quite. ' + (m || 'Multiply out your set-up again and check the arithmetic.') }; renderQA();
+    q.fb = { c: 'warn', h: '✗ Not quite. ' + (m || calcSlip('ty', v) || 'Your table is right, so check how the numbers went into the calculator. The hints below walk through the keystrokes.') }; renderQA();
 }
 function checkEX() {
     const q = Q.ex; if (q.st !== 'open' || S.lr < 0) return;
@@ -1778,6 +1874,7 @@ function checkEX() {
     tally(q, false);
     let m = 'Find how much of it reacts with the limiting reagent, then subtract that from the starting amount.';
     if (near(v, start - c)) m = 'That is how much <b>reacted</b>. Subtract it from the starting amount to find what is left.';
+    else if (S.lr === 1 && calcSlip('ex', start - v)) m = calcSlip('ex', start - v);
     else if (near(v, start)) m = 'That is the starting amount. Some of it reacts with the limiting reagent.';
     q.fb = { c: 'warn', h: '✗ Not quite. ' + m }; renderQA();
 }
@@ -1895,6 +1992,24 @@ function init() {
         if (S.pick.rxn) randomAmounts();
         afterPick(was);
     });
+    const ddOpen = on => {
+        const l = $('rxn-list'); l.hidden = !on; $('rxn-btn').setAttribute('aria-expanded', on);
+        if (on) { const t = l.querySelector('.dd-opt.sel') || l.querySelector('.dd-opt:not(:disabled)'); if (t) { t.focus({ preventScroll: true }); l.scrollTop = Math.max(0, t.offsetTop - l.clientHeight / 2); } }
+    };
+    $('rxn-btn').addEventListener('click', () => ddOpen($('rxn-list').hidden));
+    $('rxn-list').addEventListener('click', e => {
+        const b = e.target.closest('.dd-opt'); if (!b || b.disabled) return;
+        const rs = $('rxn-select'); rs.value = b.dataset.v; ddOpen(false); rs.dispatchEvent(new Event('change')); $('rxn-btn').focus({ preventScroll: true });
+    });
+    $('rxn-dd').addEventListener('keydown', e => {
+        const l = $('rxn-list');
+        if (e.key === 'Escape' && !l.hidden) { e.stopPropagation(); ddOpen(false); $('rxn-btn').focus(); }
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault(); if (l.hidden) return ddOpen(true);
+            const o = [...l.querySelectorAll('.dd-opt:not(:disabled)')], n = o[Math.max(0, Math.min(o.length - 1, o.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)))]; if (n) n.focus();
+        }
+    });
+    document.addEventListener('pointerdown', e => { if (!$('rxn-list').hidden && !e.target.closest('#rxn-dd')) ddOpen(false); });
     $('rxn-select').addEventListener('change', e => {
         const was = allPicked(); S.pick.rxn = true; S.amtOK = false; S.amtTouched = false;
         setReaction(+e.target.value);
@@ -1907,10 +2022,11 @@ function init() {
         randomAmounts(); afterPick(was);
     });
     $('btn-rand-all').addEventListener('click', () => {
-        if (!S.pick.type) { S.ptype = PTYPES[Math.random() * PTYPES.length | 0][0]; S.pick.type = true; }
-        if (!S.pick.level) { S.unit = Math.random() < 0.5 ? 'mol' : 'g'; S.gunit = BU(); S.pick.level = true; }
-        S.pick.rxn = true; S.amtOK = false; S.amtTouched = true;
-        setReaction(randomReaction()); randomAmounts(); renderStatic(); problemChanged();
+        if (!S.pick.type) return;
+        S.pick.rxn = true; S.amtOK = false; S.amtTouched = false;
+        setReaction(randomReaction());
+        if (!qualifies(S.rx, S.unit)) { S.pick.level = false; S.unit = 'mol'; S.gunit = 'mol'; }
+        randomAmounts(); renderStatic(); problemChanged();
     });
     $('btn-restart').addEventListener('click', startOver);
     $('btn-cont1').addEventListener('click', () => goStage(2));
