@@ -360,6 +360,234 @@
     .modal-foot button { background: #2563eb; color: #fff; padding: 0.5rem 1rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
     .modal-foot button:hover { background: #3b82f6; }
     .keycap { display: inline-flex; align-items: center; justify-content: center; min-width: 1.7rem; height: 1.5rem; padding: 0 0.4rem; border-radius: 0.35rem; background: #1f2937; border: 1px solid #94a3b8; border-bottom-width: 3px; color: #fff; font-size: 0.72rem; font-weight: 700; }
+
+    /* level selection, as in the Lewis Dot Structure Builder */
+    #law-grid { display: flex; flex-direction: column; gap: 0.55rem; }
+    .cluster { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.5rem 0.6rem 0.6rem; border-radius: 0.6rem; background: rgba(15,23,42,0.45); border: 1.5px solid rgba(147,197,253,0.4); }
+    .cl-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.5rem; padding: 0.3rem 0.55rem; border-radius: 0.4rem; background: #1e3a8a; color: #dbeafe; }
+    button.cl-h { width: 100%; text-align: left; border: none; cursor: pointer; transition: background-color .15s, filter .15s; } button.cl-h:hover { filter: brightness(1.18); }
+    .cl-chev { margin-left: auto; font-style: normal; font-size: 0.8rem; transition: transform 0.35s ease; } .cluster.on .cl-chev { transform: rotate(90deg); }
+    .cluster .lvfold { margin-top: -0.4rem; transition: grid-template-rows 0.55s ease, opacity 0.45s ease, margin 0.55s ease; } .cluster .lvfold.open { margin-top: 0; }
+    .cluster .lvfold > .fold-in { padding-left: 4px; padding-right: 4px; margin-left: -4px; margin-right: -4px; }
+    .cl-h b { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; white-space: nowrap; color: #fff; } .cl-h span { font-size: 0.76rem; font-weight: 600; }
+    .cluster.on { border-color: #60a5fa; box-shadow: 0 0 0 2px rgba(96,165,250,0.55); }
+    .cl-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.6rem, 1fr)); gap: 0.4rem; }
+    .law-card { display: flex; flex-direction: column; gap: 0.1rem; align-items: flex-start; text-align: left; padding: 0.42rem 0.6rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--lv) 12%, #1e293b); border: 1.5px solid #4b5563; border-left: 5px solid var(--lv); color: #e5e7eb; transition: border-color .15s, background-color .15s; }
+    .law-card:hover { border-color: var(--lv); background: color-mix(in srgb, var(--lv) 24%, #1e293b); }
+    .law-card.on { background: var(--lv); border-color: var(--lv); color: var(--lvc); }
+    .law-card .ln { font-size: 0.8rem; font-weight: 800; color: var(--lvt); } .law-card.on .ln { color: var(--lvc); }
+    .law-card .lw { font-size: 0.68rem; font-weight: 600; color: #cbd5e1; } .law-card.on .lw { color: var(--lvc); }
+    .law-card .lp { font-size: 0.64rem; font-weight: 700; color: #94a3b8; } .law-card.on .lp { color: var(--lvc); opacity: 0.85; }
+    .law-card.lv-mol { --lv: #22c55e; --lvt: #86efac; --lvc: #052e16; } .law-card.lv-g { --lv: #facc15; --lvt: #fde047; --lvc: #1c1917; }
+    .law-card.lv-vol { --lv: #f97316; --lvt: #fdba74; --lvc: #1c1917; } .law-card.lv-sol { --lv: #ef4444; --lvt: #fca5a5; --lvc: #fff; }
+    .fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.55s ease, opacity 0.45s ease; }
+    .fold.open { grid-template-rows: 1fr; opacity: 1; }
+    .fold > .fold-in { overflow: hidden; min-height: 0; padding: 0 12px; margin: 0 -12px; }
+    .fold.open > .fold-in { padding-bottom: 12px; margin-bottom: -12px; }
+    #list-fold.open > .fold-in { padding-top: 0.35rem; display: flex; flex-direction: column; gap: 0.4rem; }
+    .cluster .slot > .fold-in { padding-left: 4px; padding-right: 4px; margin-left: -4px; margin-right: -4px; }
+    .cluster .slot { margin-top: -0.4rem; transition: grid-template-rows 0.55s ease, opacity 0.45s ease, margin 0.55s ease; }
+    .cluster .slot.open { margin: 0.15rem 0 0.2rem; }
+    .pk-block > label { color: #e5e7eb; }
+    .problem { font-size: 0.9rem; line-height: 1.55; padding: 0.6rem 0.75rem; border-radius: 0.55rem; background: rgba(30,58,138,0.32); border: 1px solid #3b82f6; color: #e0e7ff; }
+    .problem .plbl { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.12em; color: #93c5fd; margin-bottom: 0.2rem; }
+    .problem .pf { display: block; font-size: 1.05rem; font-weight: 800; }
+    .problem .clue { display: block; margin-top: 0.3rem; font-size: 0.8rem; color: #cbd5e1; }
+    .problem .dn-tag { color: #86efac; }
+    #sc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.3rem; }
+    .sc-grp { grid-column: 1 / -1; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em; color: #94a3b8; margin-top: 0.25rem; }
+    .sc-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 0.05rem; text-align: left; padding: 0.38rem 0.6rem; border-radius: 0.45rem; background: #1e293b; border: 1.5px solid #4b5563; font-size: 0.8rem; font-weight: 700; transition: border-color .15s, background-color .15s; }
+    .sc-opt:hover { border-color: #93c5fd; }
+    .sc-opt.on { border-color: #93c5fd; background: #0f172a; box-shadow: 0 0 0 2px #60a5fa; }
+    .sc-opt.done { border-color: #22c55e; background: rgba(21,128,61,0.3); box-shadow: inset 4px 0 0 #22c55e; }
+    .sc-opt.done.on { box-shadow: inset 4px 0 0 #22c55e, 0 0 0 2px #60a5fa; }
+    .sc-opt .dn { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.08em; color: #86efac; }
+    @keyframes soft-in { from { opacity: 0; } to { opacity: 1; } }
+    .chk.guide { background: #facc15; color: #1c1917; outline: 3px solid #fde047; outline-offset: 2px; animation: pulse-cont 1.3s ease-out infinite; }
+    .chk.guide:hover { background: #fde047 !important; }
+    @media (prefers-reduced-motion: reduce) { .fold, .cluster .slot { transition: none; } .chk.guide { animation: none; box-shadow: 0 0 14px 3px rgba(250,204,21,0.7); } }
+
+
+    /* light mode: warm colors stay orange instead of turning brown (generated) */
+    html.light #gutter:hover::before, html.light #gutter.drag::before, html.light #gutter:focus-visible::before { background:#a94d00; }
+    html.light .guide { outline:2px solid #a94d00; }
+    html.light #btn-play.guide, html.light .run-btn.guide { outline:3px solid #a34900; background:#a94d00; }
+    html.light #btn-play.guide:hover:not(:disabled), html.light .run-btn.guide:hover { background:#a34900; }
+    html.light .guide, html.light #btn-play.guide, html.light .run-btn.guide, html.light .cont.guide, html.light #btn-cont1.guide, html.light #btn-cont2.guide { box-shadow:0 0 14px 3px rgba(169,77,0,0.7); }
+    html.light #next-bar { border:2px solid #a94d00; color:#a34a00; }
+    html.light #next-bar .nb-l { color:#a94d00; }
+    html.light .worked { border:1.5px solid #a94d00; }
+    html.light .o-orange { border:1px solid #d15800; color:#bf5200; }
+    html.light .o-orange:hover:not(:disabled), html.light .o-orange.on { background:#ff7428; }
+    html.light .cont.guide, html.light #btn-cont1.guide, html.light #btn-cont2.guide { background:#a94d00; outline:3px solid #a34900; }
+    html.light .cont.guide:hover, html.light #btn-cont1.guide:hover, html.light #btn-cont2.guide:hover { background:#a34900 !important; }
+    html.light .o-yellow { border:1px solid #a94d00; color:#a34900; }
+    html.light .o-yellow:hover:not(:disabled), html.light .o-yellow.on { background:#bc6400; }
+    html.light .q-card.shown { border-color:#a94d00; }
+    html.light .coef-in { border:1.5px solid #a94d00; }
+    html.light .coef-in:focus { box-shadow:0 0 8px rgba(169,77,0,0.6); }
+    html.light .tile:hover:not(:disabled) { border-color:#a94d00; }
+    html.light .fact b { color:#a34900; }
+    html.light #equation .coef.q { color:#a34900; }
+    html.light .fb.info { color:#a34a00; border:1px solid #a94d00; }
+    html.light .hint { color:#a34a00; border:1px solid rgba(169,77,0,0.6); }
+    html.light #solution { border:1.5px solid #a94d00; box-shadow:0 0 14px rgba(169,77,0,0.25); }
+    html.light .sol-h { color:#a34900; }
+    html.light .step-h .num { background:#bc6400; }
+    html.light .think { color:#a34a00; border:1px dashed rgba(169,77,0,0.7); }
+    html.light .think .lbl { color:#a34900; }
+    html.light .da-res > b { background:rgba(169,77,0,0.22); }
+    html.light .ans-hl { background:rgba(169,77,0,0.22); }
+    html.light #pv-status.lockd { border-color:#a94d00; color:#a34a00; box-shadow:0 0 14px rgba(169,77,0,0.45); }
+    html.light #pv-caption { border:1.5px solid #a94d00; color:#a34a00; box-shadow:0 0 16px rgba(169,77,0,0.45); }
+    html.light .chk.guide { background:#a94d00; outline:3px solid #a34900; }
+    html.light .chk.guide:hover { background:#a34900 !important; }
+    html.light .chk.guide { box-shadow:0 0 14px 3px rgba(169,77,0,0.7); }
+    /* ───────── Light mode, as in the Lewis Dot Structure Builder: the page is inverted, and the colors below are chosen so that they read correctly once inverted ───────── */
+    #foot-r { justify-self: end; display: flex; gap: 0.5rem; align-items: center; }
+    #btn-theme { padding: 0.4rem 0.9rem; border-radius: 0.5rem; background: rgba(30,41,59,0.85); border: 1px solid #6b7280; color: #d1d5db; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; white-space: nowrap; }
+    #btn-theme:hover { background: #374151; color: #fff; }
+    @media (max-width: 920px) { #foot-r { grid-column: 2; } }
+    html.light body { background-color: #e6ecf5; }
+    html.light #app, html.light .modal-card { filter: invert(1) hue-rotate(180deg); }
+    html.light .emo { display: inline-block; filter: invert(1) hue-rotate(180deg); }
+    html.light .glass-panel { backdrop-filter: none; }
+    html.light #pv-wrap { box-shadow: none; }
+    html.light .modal { background: rgba(15,23,42,0.45); }
+    html.light .modal-card { box-shadow: none; }
+    html.light button:disabled { opacity: 0.45; }
+    html.light .glass-panel { background: rgba(3,5,8,0.97); border-color: #3f4c5e; }
+    html.light #pv-wrap { background: #000000; border-color: #6a788e; }
+    html.light #pv-status { background: #000000; border-color: #7f8fa6; color: #e1e9fc; }
+    html.light .t1 { color: #81b2ff; } html.light .t2 { color: #9fadc1; }
+    html.light .lt, html.light .rn { color: #81b2ff; }
+    html.light .num { background: #65a3ff; color: #000000; }
+    html.light .badge { color: #81b2ff; border-color: #65a3ff; }
+    html.light .link-btn, html.light .sec-h .chev { color: #81b2ff; }
+    html.light .g-title { color: #49bd9c; }
+    html.light .sec-h { color: #9fadc1; } html.light .sec.open > .sec-h { color: #e1e9fc; }
+    html.light .sec-h .sum, html.light .mode-note, html.light .sf { color: #9fadc1; }
+    html.light .sc-grp { color: #b3c1d5; }
+    html.light .law-card:not([data-un]), html.light .sc-opt, html.light .tile, html.light .opt, html.light select, html.light .num-in, html.light .coef-in { background: #000000; border-color: #7f8fa6; color: #e1e9fc; }
+    html.light .coef-in { border-color: #d16f00; }
+    html.light .law-card:not([data-un]) .le { color: #49bd9c; } html.light .law-card .lw { color: #b3c1d5; } html.light .law-card .lp { color: #9fadc1; }
+    html.light .sc-opt .mn { color: #49bd9c; }
+    html.light .law-card:not([data-un]):hover, html.light .sc-opt:hover, html.light .opt:hover:not(:disabled) { border-color: #65a3ff; }
+    html.light .law-card:not([data-un]).on, html.light .sc-opt.on:not([data-rx]), html.light .seg button.on, html.light .opt.sel { background: #81b2ff; border-color: #a9c5ff; color: #000000; }
+    html.light .law-card:not([data-un]).on .ln, html.light .law-card:not([data-un]).on .lw, html.light .law-card:not([data-un]).on .lp, html.light .sc-opt.on:not([data-rx]) .mf, html.light .sc-opt.on:not([data-rx]) .mn { color: #000000; }
+    html.light .law-card:not([data-un]).on .le { color: #002700; }
+    html.light .law-card.myst { border-color: #e989ff; } html.light .law-card.myst.on { background: #e989ff; border-color: #f99dff; }
+    html.light .sc-opt.done { background: #001b05; border-color: #18a54c; box-shadow: inset 4px 0 0 #18a54c; }
+    html.light .sc-opt .dn { color: #4bb673; }
+    html.light .sc-opt.done.on:not([data-rx]) { background: #81b2ff; border-color: #a9c5ff; box-shadow: inset 4px 0 0 #006e10; } html.light .sc-opt.done.on .dn { color: #002700; }
+    html.light .sc-opt[data-rx].on { background: #000000; box-shadow: 0 0 0 2px #65a3ff; } html.light .sc-opt[data-rx].done.on { box-shadow: inset 4px 0 0 #18a54c, 0 0 0 2px #65a3ff; }
+    html.light .seg button { background: #121820; color: #e1e9fc; }
+    html.light .opt.ans { background: #001b05; border-color: #18a54c; color: #e1e9fc; }
+    html.light .b-blue { background: #65a3ff; color: #000000; } html.light .b-blue:hover:not(:disabled) { background: #81b2ff; }
+    html.light .b-gray { background: #7f8fa6; color: #000000; } html.light .b-gray:hover:not(:disabled) { background: #9fadc1; }
+    html.light #btn-restart { border-color: #b3c1d5; }
+    html.light .o-emerald { border-color: #1cad80; color: #49bd9c; } html.light .o-emerald:hover:not(:disabled), html.light .o-emerald.on { background: #1cad80; color: #000000; }
+    html.light .o-purple { border-color: #e989ff; color: #f99dff; } html.light .o-purple:hover:not(:disabled), html.light .o-purple.on { background: #e989ff; color: #000000; }
+    html.light .o-pink { border-color: #ff80d0; color: #ff96db; } html.light .o-pink:hover:not(:disabled), html.light .o-pink.on { background: #ff80d0; color: #000000; }
+    html.light .o-red { border-color: #ff7878; color: #ff9191; } html.light .o-red:hover:not(:disabled), html.light .o-red.on { background: #ff7878; color: #000000; }
+    html.light .o-orange { border-color: #ff8f5a; color: #ffa482; } html.light .o-orange:hover:not(:disabled), html.light .o-orange.on { background: #ff8f5a; color: #000000; }
+    html.light .o-yellow { border-color: #ff7428; color: #ff8f5a; } html.light .o-yellow:hover:not(:disabled), html.light .o-yellow.on { background: #ff7428; color: #000000; }
+    html.light .pill-btn { background: #161d27; color: #e1e9fc; } html.light .pill-btn:hover:not(:disabled) { background: #273241; }
+    html.light #btn-instr { background: #161d27; color: #e1e9fc; border-color: #7f8fa6; } html.light #btn-instr:hover { background: #273241; color: #e1e9fc; }
+    html.light #open-info, html.light #btn-theme { background: #000000; border-color: #7f8fa6; color: #e1e9fc; } html.light #open-info:hover, html.light #btn-theme:hover { background: #121820; color: #e1e9fc; }
+    html.light #score { background: #000000; border-color: #505f74; color: #b3c1d5; } html.light #score b { color: #e1e9fc; }
+    html.light .vg-btn { background: #000000; border-color: #7f8fa6; color: #b3c1d5; }
+    html.light .vg-btn:hover, html.light .vg-btn:focus-visible { background: #ff7428; border-color: #ff7428; color: #000000; }
+    html.light #gutter::before { background: #505f74; }
+    html.light #gutter:hover::before, html.light #gutter.drag::before, html.light #gutter:focus-visible::before { background: #ff7428; }
+    html.light #vgutter .vg-grip { background: linear-gradient(90deg, transparent, #505f74 42%, #505f74 58%, transparent); }
+    html.light #vgutter:hover .vg-grip, html.light #vgutter.drag .vg-grip, html.light #vgutter:focus-visible .vg-grip { background: linear-gradient(90deg, transparent, #ff7428 38%, #ff7428 62%, transparent); }
+    @keyframes pulse-g { 0%, 100% { outline-color: rgba(24,165,76,0.6); box-shadow: 0 0 4px rgba(24,165,76,0.2); } 50% { outline-color: #18a54c; box-shadow: 0 0 12px 3px rgba(24,165,76,0.6); } }
+    @keyframes pulse-bgreen { 0% { box-shadow: 0 0 12px 4px rgba(0,142,39,0.95), 0 0 0 0 rgba(0,142,39,0.8); } 70% { box-shadow: 0 0 26px 10px rgba(0,142,39,0.9), 0 0 0 18px rgba(0,142,39,0); } 100% { box-shadow: 0 0 12px 4px rgba(0,142,39,0.95), 0 0 0 0 rgba(0,142,39,0); } }
+    html.light #next-bar { background: #001d03; border-color: #18a54c; color: #bde6ce; box-shadow: none; }
+    html.light #next-bar b { color: #ffffff; } html.light #next-bar .nb-l { color: #4bb673; }
+    html.light #next-bar.playable:hover { background: #002a07; }
+    html.light .guide { outline-color: #18a54c; animation: pulse-g 1.5s ease-in-out infinite; }
+    html.light .cont.guide, html.light #btn-cont1.guide, html.light #btn-cont2.guide, html.light .chk.guide, html.light #btn-play.guide, html.light .run-btn.guide { background: #008e27; color: #d1eedd; outline: 3px solid #18a54c; outline-offset: 2px; animation: pulse-bgreen 1.3s ease-out infinite; }
+    html.light .cont.guide:hover, html.light #btn-cont1.guide:hover, html.light #btn-cont2.guide:hover, html.light .chk.guide:hover, html.light #btn-play.guide:hover, html.light .run-btn.guide:hover { background: #18a54c !important; }
+    html.light .grp { background: rgba(0,0,0,0.75); border-color: #505f74; }
+    html.light .grp.cur { border-color: #65a3ff; } html.light .grp.done { border-color: #18a54c; }
+    html.light .grp-h { color: #e1e9fc; } html.light .grp-h .gs, html.light .grp-h .mk { color: #4bb673; }
+    html.light .q-card, html.light .mini, html.light .amt-row { background: #000000; border-color: #505f74; }
+    html.light .q-card.right { border-color: #18a54c; box-shadow: 0 0 10px rgba(24,165,76,0.3); }
+    html.light .q-card.warn { border-color: #ff7878; box-shadow: 0 0 10px rgba(255,120,120,0.3); }
+    html.light .q-card.shown { border-color: #ff7428; }
+    html.light .q-title { color: #cdd8ea; }
+    html.light .rule, html.light .problem, html.light .remind { background: #0a192d; border-color: #65a3ff; color: #a9c5ff; }
+    html.light .rule b, html.light .problem b, html.light .remind b { color: #e1e9fc; } html.light .problem .pf:not([style]) { color: #e1e9fc; } html.light .rule .lbl, html.light .problem .plbl, html.light .remind .lbl { color: #81b2ff; } html.light .problem .clue { color: #49bd9c; }
+    html.light .problem .dn-tag { color: #4bb673; }
+    html.light .given { background: #001b05; border-color: #18a54c; color: #8dcca6; }
+    html.light .fb.right { background: #001b05; border-color: #18a54c; color: #8dcca6; }
+    html.light .fb.warn { background: #2c1111; border-color: #ff7878; color: #ffc2c2; }
+    html.light .fb b, html.light .hint b { color: #ffffff; }
+    html.light .fb.info, html.light .hint, html.light .think { background: #281100; border-color: #ff7428; color: #ffd9cc; }
+    html.light .fb.step { background: #001b05; border-color: #18a54c; color: #8dcca6; box-shadow: none; }
+    html.light .worked, html.light #solution { background: #000000; border-color: #ff7428; box-shadow: none; } html.light .sol-h { color: #ff8f5a; }
+    html.light .worked .wl, html.light .step-b { color: #cdd8ea; }
+    html.light .ans-hl, html.light .da-res > b { background: rgba(255,116,40,0.22); color: #e1e9fc; }
+    html.light .end { background: #001b05; border-color: #18a54c; color: #8dcca6; }
+    html.light #pv-caption { background: #281100; border-color: #ff7428; color: #ffd9cc; box-shadow: none; }
+    html.light .cluster { background: rgba(0,0,0,0.6); }
+    html.light .cluster.on { box-shadow: 0 0 0 2px rgba(101,163,255,0.6); }
+    html.light .lg { background: #000000; border-color: #505f74; }
+    html.light .modal-foot button { background: #65a3ff; color: #000000; } html.light .modal-foot button:hover { background: #81b2ff; }
+    html.light .modal-card { background: #000000; border-color: #6a788e; color: #e1e9fc; }
+    html.light .modal-head, html.light .modal-foot { background: #0c121b; border-color: #3f4c5e; color: #e1e9fc; }
+    html.light .modal-body { color: #cdd8ea; } html.light .modal-body b, html.light .modal-body strong { color: #ffffff; }
+    html.light .modal-body.ref h3 { color: #49bd9c; }
+    html.light table.ref-t th { color: #b3c1d5; border-bottom-color: #7f8fa6; } html.light table.ref-t td { border-bottom-color: #232d39; color: #cdd8ea; }
+    html.light table.ref-t td.eqc, html.light table.ref-t.mm td:nth-child(even), html.light .modal-body.ref .eqline { color: #ffffff; }
+    html.light .modal-body.ref .note { color: #b3c1d5; }
+    html.light .modal-body .box { background: #070b0f; border-color: #505f74; }
+    html.light .law-card[data-un] { background: #000000; border-color: #505f74; border-left-color: var(--lv); }
+    html.light .law-card[data-un]:hover { background: #0b1017; border-color: var(--lvt); border-left-color: var(--lv); }
+    html.light .law-card[data-un].on { background: var(--lvt); border-color: var(--lvt); }
+    html.light .law-card[data-un].on .ln, html.light .law-card[data-un].on .lw, html.light .law-card[data-un].on .lp { color: #000000; opacity: 1; }
+    html.light .law-card.lv-g { --lv: #a94d00; --lvt: #b25400; --lvc: #000000; } html.light .law-card.lv-vol { --lv: #e66003; --lvt: #e66003; --lvc: #000000; }
+    @media (prefers-reduced-motion: reduce) { html.light .guide, html.light .cont.guide, html.light #btn-cont1.guide, html.light #btn-cont2.guide, html.light .chk.guide, html.light #btn-play.guide, html.light .run-btn.guide { animation: none; } }
+    /* ───────── Light mode, refined: colors written as they should appear on screen; converted at build time so they come out right through the inversion ───────── */
+    @keyframes lm-halo { 0%, 100% { box-shadow: 0 0 0 0 rgba(92,153,255,0.45), 0 2px 6px rgba(225,233,252,0.18); } 50% { box-shadow: 0 0 0 7px rgba(92,153,255,0), 0 2px 6px rgba(225,233,252,0.18); } }
+    @keyframes lm-ring { 0%, 100% { outline-color: rgba(68,139,255,0.55); } 50% { outline-color: #448bff; } }
+    html.light #next-bar { background: #040b14; border-color: #448bff; color: #a9c5ff; box-shadow: none; }
+    html.light #next-bar b { color: #e1e9fc; } html.light #next-bar .nb-l { color: #5c99ff; }
+    html.light #next-bar.playable:hover { background: #0a192d; }
+    html.light .guide { outline-color: #448bff; animation: lm-ring 2.2s ease-in-out infinite; }
+    html.light .cont.guide, html.light #btn-cont1.guide, html.light #btn-cont2.guide, html.light .chk.guide, html.light .run-btn.guide, html.light #btn-check2.go { background: #5c99ff; color: #000000; outline: none; animation: none; box-shadow: 0 2px 6px rgba(225,233,252,0.2); }
+    html.light #btn-play.guide { background: #5c99ff; color: #000000; outline: none; animation: none; box-shadow: 0 2px 6px rgba(225,233,252,0.2); }
+    html.light .cont.guide:hover, html.light #btn-cont1.guide:hover, html.light #btn-cont2.guide:hover, html.light .chk.guide:hover, html.light .run-btn.guide:hover, html.light #btn-play.guide:hover { background: #6fa6ff !important; }
+    html.light .problem .clue { color: #9fadc1; } html.light .problem { color: #cdd8ea; } html.light .problem b, html.light .problem .pf:not([style]) { color: #e1e9fc; }
+    html.light .g-title { color: #5c99ff; }
+    html.light .idrow .chip.unk { background: #0e0600; border-color: #e66003; color: #ff8f5a; }
+    html.light .law-card:not([data-un]) .le { color: #cdd8ea; } html.light .law-card:not([data-un]).on .le { color: #000000; } html.light .law-card:not([data-un]) .lw { color: #9fadc1; }
+    html.light .fb.right, html.light .end, html.light .given { background: #000900; border-color: #008e27; color: #8dcca6; }
+    html.light .q-card.right { border-color: #008e27; box-shadow: 0 0 0 3px rgba(0,142,39,0.15); }
+    html.light .grp.done { border-color: #004603; } html.light .grp-h .gs, html.light .grp-h .mk, html.light .sc-opt .dn, html.light .problem .dn-tag { color: #4bb673; }
+    html.light .sc-opt.done { background: #000900; border-color: #004603; box-shadow: inset 4px 0 0 #008e27; }
+    html.light .cluster { background: #000000; border-color: #232d39; }
+    html.light .cluster.on { border-color: #448bff; box-shadow: 0 0 0 2px rgba(68,139,255,0.25); }
+    html.light .cl-h { background: #0a192d; color: #a9c5ff; } html.light .cl-h b { color: #a9c5ff; }
+    /* the four levels: tinted cards in clearly different colors, filled solid when selected (gold stands in for yellow, which the light mode cannot show) */
+    html.light .law-card[data-un] { border: 1.5px solid var(--lb); border-left: 6px solid var(--lv); background: var(--lf); }
+    html.light .law-card[data-un] .ln { color: var(--lt); } html.light .law-card[data-un] .lw { color: #b3c1d5; } html.light .law-card[data-un] .lp { color: #7f8fa6; }
+    html.light .law-card[data-un]:hover { background: var(--lh); border-color: var(--lv); border-left-color: var(--lv); }
+    html.light .law-card[data-un].on { background: var(--lv); border-color: var(--lv); }
+    html.light .law-card[data-un].on .ln, html.light .law-card[data-un].on .lw, html.light .law-card[data-un].on .lp { color: #000000; opacity: 1; }
+    html.light .law-card.lv-mol { --lv: #18a54c; --lt: #4bb673; --lf: #000900; --lh: #001400; --lb: #002700; }
+    html.light .law-card.lv-g { --lv: #975700; --lt: #bb8b40; --lf: #0b0600; --lh: #1e1200; --lb: #3c2600; }
+    html.light .law-card.lv-vol { --lv: #ff7428; --lt: #ff8f5a; --lf: #0e0600; --lh: #200e00; --lb: #451e00; }
+    html.light .law-card.lv-sol { --lv: #ff7474; --lt: #ff9191; --lf: #140808; --lh: #2d1111; --lb: #531f1f; }
+    html.light .law-card.lv-g.on .ln, html.light .law-card.lv-g.on .lw, html.light .law-card.lv-g.on .lp { color: #000000; }
+    @media (prefers-reduced-motion: reduce) { html.light .guide, html.light .cont.guide, html.light #btn-cont1.guide, html.light #btn-cont2.guide, html.light .chk.guide, html.light #btn-play.guide, html.light .run-btn.guide { animation: none; } }
+    .mdots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0.3rem; }
+    .md { display: block; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--lv, #60a5fa); background: transparent; }
+    .md.full { background: var(--lv, #60a5fa); } .md.half { background: linear-gradient(90deg, var(--lv, #60a5fa) 50%, transparent 50%); }
+    .law-card.on .md { border-color: var(--lvc, #fff); } .law-card.on .md.full { background: var(--lvc, #fff); } .law-card.on .md.half { background: linear-gradient(90deg, var(--lvc, #fff) 50%, transparent 50%); }
+    html.light .law-card[data-un].on .md { border-color: #000000; } html.light .law-card[data-un].on .md.full { background: #000000; } html.light .law-card[data-un].on .md.half { background: linear-gradient(90deg, #000000 50%, transparent 50%); }
 </style>
 </head>
 <body>
@@ -381,23 +609,20 @@
         <section class="sec open" id="sec1">
             <button class="sec-h" data-sec="1" type="button"><span class="num">1</span><span class="st-t">CHOOSE A PROBLEM</span><span class="sum" id="sum1"></span><span class="chev"></span></button>
             <div class="sec-body"><div class="sec-in"><div class="sec-pad">
-                <div class="pick" id="pk-type"><label for="type-select"><span class="lt">A.</span> PROBLEM TYPE</label><select id="type-select"></select></div>
-                <div class="pick" id="pk-rxn"><label id="rxn-label"><span class="lt">B.</span> REACTION</label><select id="rxn-select" hidden tabindex="-1" aria-hidden="true"></select>
-                    <div class="dd" id="rxn-dd">
-                        <button type="button" class="dd-btn" id="rxn-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rxn-label rxn-cur"><span id="rxn-cur">Select a reaction…</span><span class="dd-caret" aria-hidden="true">▼</span></button>
-                        <div class="dd-list" id="rxn-list" role="listbox" aria-labelledby="rxn-label" hidden></div>
-                    </div>
-                    <div class="mode-note" id="diff-key"><span>Balancing difficulty:</span><b style="color:#4ade80">Easy</b><span class="dk" aria-hidden="true"><i style="background:#4ade80"></i><i style="background:#60a5fa"></i><i style="background:#fde047"></i><i style="background:#fb923c"></i><i style="background:#f87171"></i></span><b style="color:#f87171">Hard</b></div>
-                    <div><button id="btn-rand-all" class="cp-btn o-purple" title="Let the simulation pick a reaction for this problem type">🎲 SELECT A RANDOM REACTION</button></div>
+                <div class="pick" id="pk-law"><label>CHOOSE A PROBLEM TYPE AND LEVEL</label>
+                    <div id="law-grid" role="group" aria-label="Problem type and level"></div>
+                    <div class="mode-note" id="lv-note">Select a problem type to see its levels, then select a level and a reaction is chosen for you, starting with an easy equation to balance. Each skip moves on to a harder one, cycling from easy to very hard and back. You can also pick a specific reaction from the full list.</div>
                 </div>
-                <div class="pick" id="pk-level"><label><span class="lt">C.</span> LEVEL OF DIFFICULTY</label>
-                    <div class="seg" id="seg-unit" role="group" aria-label="Level of difficulty">
-                        <button data-v="mol">LEVEL 1: MOLES</button><button data-v="g">LEVEL 2: GRAMS</button><button data-v="vol">LEVEL 3: VOLUME &amp; DENSITY</button><button data-v="sol">LEVEL 4, ADVANCED: MOLARITY</button>
+                <div id="pk-home" hidden>
+                <div class="pick pk-block" id="pk-sc"><label>SELECTED PROBLEM</label>
+                    <div id="drawn"></div>
+                    <div class="row">
+                        <button id="btn-cont1" class="cp-btn b-blue">CONTINUE →</button>
+                        <button id="btn-skip1" type="button" class="cp-btn b-gray" title="Put this reaction back and draw a different one for the same type and level">↻ SKIP TO ANOTHER</button>
+                        <button id="btn-list" type="button" class="cp-btn o-purple" title="See every reaction for this type and level and pick one yourself" aria-expanded="false"></button>
                     </div>
-                    <div class="mode-note" id="mode-note"></div>
+                    <div class="fold" id="list-fold"><div class="fold-in"><div class="mode-note" id="diff-key"><span>Balancing difficulty:</span><b style="color:#4ade80">Easy</b><span class="dk" aria-hidden="true"><i style="background:#4ade80"></i><i style="background:#60a5fa"></i><i style="background:#fde047"></i><i style="background:#fb923c"></i><i style="background:#f87171"></i></span><b style="color:#f87171">Hard</b></div><div id="sc-list" role="group" aria-label="Reaction"></div></div></div>
                 </div>
-                <div class="row">
-                    <button id="btn-cont1" class="cp-btn b-blue">CONTINUE →</button>
                 </div>
             </div></div></div>
         </section>
@@ -469,7 +694,7 @@
 <footer id="foot">
     <button id="btn-instr">INSTRUCTIONS</button>
     <div id="score" aria-label="Session score"></div>
-    <button id="open-info">ℹ️ About / Copyright</button>
+    <div id="foot-r"><button id="btn-theme" type="button"></button><button id="open-info">ℹ️ About / Copyright</button></div>
 </footer>
 </div>
 
@@ -480,7 +705,7 @@
         <div class="modal-body">
             <p>The yellow <b>NEXT STEP</b> bar and the glowing yellow outline always show what to do next. Sections fold away when you finish them; click a folded section to open it again.</p>
             <ol>
-                <li><b>Choose a problem.</b> Pick a problem type, a reaction (or press <b>SELECT A RANDOM REACTION</b>), and a level of difficulty. The color of each reaction in the list shows how hard its equation is to balance, from green (easy) to red (hard).</li>
+                <li><b>Choose a problem.</b> Select a problem type to see its levels, then select a level: a reaction is chosen for you, starting with an easy equation to balance. Press <b>CONTINUE</b> to use it, <b>SKIP TO ANOTHER</b> for a harder one (after the hardest, it starts again from easy), or <b>SHOW ALL REACTIONS</b> to pick one yourself. Reactions you have finished are marked ✓. The color of each reaction shows how hard its equation is to balance, from green (easy) to red (hard).</li>
                 <li><b>Set the amounts</b> with the sliders, type a value, or press <b>GENERATE RANDOM AMOUNTS</b>. Then press <b>CONTINUE</b>.</li>
                 <li><b>Solve the problem</b> one step at a time: balance the equation, set up each dimensional analysis table, perform the calculation on your calculator, and answer the questions (3 significant figures).</li>
                 <li><b>Run the reaction ▶</b> to check your prediction against the spheres and the graph.</li>
@@ -633,7 +858,7 @@ function rxDiff(rx) { if (rx.d !== undefined) return rx.d; const c = [...rx.r, .
 const eqText = (rx, bare) => { const side = a => a.map(s => (!bare && s[0] > 1 ? s[0] + ' ' : '') + fUni(s[1])).join(' + '); return side(rx.r) + ' → ' + side(rx.p); };
 
 // Species colors by role (validated for color-vision deficiency against the dark panel).
-const PAL_R = ['#2f63d6', '#d9811a'], PAL_P = ['#19b0a6', '#c2218a', '#ad7ff4', '#c8c84e'];      // the fourth product color is only needed by nitroglycerin
+const PAL_R = ['#2f63d6', '#f39433'], PAL_P = ['#19b0a6', '#c2218a', '#ad7ff4', '#c8c84e'];      // the fourth product color is only needed by nitroglycerin
 
 // ───────────────────────── State ─────────────────────────
 const SPEEDS = [1, 2, 4, 0.5];
@@ -895,13 +1120,21 @@ function sprite(spi, rPx) {
     const key = spi + '|' + rPx; let c = sprites.get(key); if (c) return c;
     const s = S.sp[spi], lw = Math.max(1.5 * PV.dpr, rPx * 0.16), pad = Math.ceil(lw) + 1, size = 2 * (rPx + pad);
     c = document.createElement('canvas'); c.width = c.height = size;
-    const g = c.getContext('2d'), cx = size / 2, cy = size / 2;
+    const g = c.getContext('2d'), cx = size / 2, cy = size / 2, light = document.documentElement.classList.contains('light');
+    window.RAW_PAINT = light;
     const gr = g.createRadialGradient(cx - rPx * 0.35, cy - rPx * 0.4, rPx * 0.08, cx, cy, rPx);
     gr.addColorStop(0, shade(s.color, 0.5)); gr.addColorStop(0.55, s.color); gr.addColorStop(1, shade(s.color, -0.32));
     g.beginPath(); g.arc(cx, cy, rPx, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
     g.lineWidth = lw; g.strokeStyle = '#05070d'; g.stroke();
     g.save(); g.translate(cx - rPx * 0.36, cy - rPx * 0.44); g.rotate(-0.6); g.beginPath(); g.ellipse(0, 0, rPx * 0.24, rPx * 0.13, 0, 0, Math.PI * 2);
     g.fillStyle = 'rgba(255,255,255,0.55)'; g.fill(); g.restore();
+    window.RAW_PAINT = false;
+    if (light) {           // light mode shows the page through an inverting filter: pre-flip each pixel so the sphere looks just as it does in dark mode
+        const im = g.getImageData(0, 0, size, size), d = im.data;
+        for (let k = 0; k < d.length; k += 4) { if (!d[k + 3]) continue; const r = d[k] / 255, gg = d[k + 1] / 255, b = d[k + 2] / 255;
+            d[k] = 255 * (1 - (-0.574 * r + 1.43 * gg + 0.144 * b)); d[k + 1] = 255 * (1 - (0.426 * r + 0.43 * gg + 0.144 * b)); d[k + 2] = 255 * (1 - (0.426 * r + 1.43 * gg - 0.856 * b)); }
+        g.putImageData(im, 0, 0);
+    }
     sprites.set(key, c); return c;
 }
 function hlSet() {
@@ -1079,10 +1312,10 @@ function drawGraph() {
 // ───────────────────────── Rendering: static pieces ─────────────────────────
 const PTYPES = [
     ['single', 'TYPE 1: Calculate theoretical yield from one reactant (assuming the other is in excess)'],
-    ['lim', 'TYPE 2: Determine limiting reagent and calculate the theoretical yield'],
-    ['limex', 'TYPE 3: Calculate the amount of reagent in excess left over after the reaction is complete'],
-    ['pct', 'TYPE 4: Calculate the percent yield'],
-    ['rev', 'TYPE 5: Calculate the amount of reactant needed to make a given amount of product'],
+    ['rev', 'TYPE 2: Calculate the amount of reactant needed to make a given amount of product'],
+    ['lim', 'TYPE 3: Determine limiting reagent and calculate the theoretical yield'],
+    ['limex', 'TYPE 4: Calculate the amount of reagent in excess left over after the reaction is complete'],
+    ['pct', 'TYPE 5: Calculate the percent yield'],
 ];
 const ULEVELS = { mol: 'LEVEL 1: MOLES', g: 'LEVEL 2: GRAMS', vol: 'LEVEL 3: VOLUME & DENSITY', sol: 'LEVEL 4, ADVANCED: MOLARITY' };
 const UN_NOTE = {
@@ -1092,6 +1325,84 @@ const UN_NOTE = {
 };
 const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi'];
 const allPicked = () => S.pick.type && S.pick.rxn && S.pick.level;
+// ───── Choosing a problem: as in the Lewis Dot Structure Builder, each problem type is a box of levels. Selecting a level draws a reaction, which slides open inside that box.
+const UL = { mol: ['Level 1: Moles', 'amounts in moles'], g: ['Level 2: Grams', 'amounts in grams'], vol: ['Level 3: Volume & density', 'liquids and solids by volume'], sol: ['Level 4: Molarity', 'advanced: solutions'] };
+const DIFF_T = ['easy', 'fairly easy', 'moderate', 'hard', 'very hard'];
+const CH = { done: new Set(), mastery: new Map(), seen: new Set(), pool: '', showList: false, type: null, tier: null };       // mastery: 1 for a problem solved without a worked solution, ½ when one was used       // type: the problem type whose levels are showing
+const fitsType = (pt, rx) => !['lim', 'limex', 'pct'].includes(pt) || rx.r.length === 2;
+const levPool = (pt, un) => RX.map((rx, i) => i).filter(i => qualifies(RX[i], un) && fitsType(pt, RX[i]));
+const doneKey = (pt, un, i) => pt + '|' + un + '|' + i;
+const MASTER_N = 5;                  // a level is mastered after five problems solved without a worked solution (or all of them, if it has fewer)
+function chooserSync() {
+    const grid = $('law-grid');
+    if (!grid.children.length) grid.innerHTML = PTYPES.map(([pt, t], ci) => { const [code, name] = t.split(': ');
+        return `<div class="cluster c${ci}" data-type="${pt}"><button type="button" class="cl-h" data-type="${pt}" aria-expanded="false"><b>${code}</b><span>${name}</span><i class="cl-chev" aria-hidden="true">▸</i></button><div class="fold lvfold"><div class="fold-in"><div class="cl-cards">${Object.keys(UL).filter(un => levPool(pt, un).length).map(un => `<button type="button" class="law-card lv-${un}" data-pt="${pt}" data-un="${un}"><span class="ln">${UL[un][0]}</span><span class="lw">${UL[un][1]}</span><span class="lp"></span><span class="mdots" role="img"></span></button>`).join('')}</div></div></div><div class="fold slot"><div class="fold-in"></div></div></div>`; }).join('');
+    const has = S.pick.rxn;
+    grid.querySelectorAll('.cluster').forEach(cl => { const on = CH.type === cl.dataset.type, f = cl.querySelector('.lvfold'), was = f.classList.contains('open');
+        cl.classList.toggle('on', on); cl.querySelector('.cl-h').setAttribute('aria-expanded', on); f.classList.toggle('open', on); f.firstElementChild.inert = !on; if (on && !was) foldAt = performance.now(); });
+    grid.querySelectorAll('.law-card').forEach(cd => { const pt = cd.dataset.pt, un = cd.dataset.un, on = has && S.ptype === pt && S.unit === un, pool = levPool(pt, un);
+        cd.classList.toggle('on', on); cd.setAttribute('aria-pressed', on); const credits = pool.map(i => CH.mastery.get(doneKey(pt, un, i)) || 0).filter(c => c > 0), tot = pool.length, done = pool.filter(i => CH.done.has(doneKey(pt, un, i))).length, m = Math.round(100 * Math.min(1, credits.reduce((t, c) => t + c, 0) / Math.min(MASTER_N, tot)));
+        cd.querySelector('.lp').textContent = `${done} of ${tot} completed${m >= 100 ? ' · ✓ mastered' : ''}`; const md = cd.querySelector('.mdots'), need = Math.min(MASTER_N, tot), cr = credits.sort((a, b) => b - a).slice(0, need);
+        md.innerHTML = Array.from({ length: need }, (_, k) => `<i class="md${cr[k] >= 1 ? ' full' : cr[k] > 0 ? ' half' : ''}"></i>`).join(''); md.setAttribute('aria-label', `Mastery: ${cr.filter(c => c >= 1).length} of ${need} solved on your own` + (cr.some(c => c > 0 && c < 1) ? `, ${cr.filter(c => c > 0 && c < 1).length} more with a worked solution` : ''));
+        md.title = 'Mastery: a filled circle for each problem solved on your own, a half-filled circle when a worked solution was used. Fill every circle to master the level.'; });
+}
+let foldAt = 0, shownKey = null;
+function placeBlock(ci) {               // move the selected-problem block into the box of type ci (or close it when ci is -1)
+    const grid = $('law-grid'), block = $('pk-sc'), slots = [...grid.querySelectorAll('.slot')], cur = block.parentElement.closest('.slot'), target = ci >= 0 ? slots[ci] : null;
+    const shut = sl => { sl.classList.remove('open'); sl.firstElementChild.inert = true; };
+    if (target && cur !== target) {
+        target.firstElementChild.replaceChildren(block);
+        if (cur) {                      // the old place keeps a lifeless copy while it slides shut
+            const ghost = block.cloneNode(true); ghost.removeAttribute('id'); ghost.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); ghost.querySelectorAll('.guide').forEach(e => e.classList.remove('guide'));
+            cur.firstElementChild.replaceChildren(ghost); shut(cur); setTimeout(() => { if (ghost.isConnected && !cur.classList.contains('open')) ghost.remove(); }, 900);
+        }
+        void target.offsetHeight;
+    }
+    if (target) { if (!target.classList.contains('open')) foldAt = performance.now(); target.classList.add('open'); target.firstElementChild.inert = false; }
+    else if (cur) shut(cur);
+}
+function setFold(id, open) { const f = $(id), was = f.classList.contains('open'); f.classList.toggle('open', open); f.firstElementChild.inert = !open; if (open && !was) foldAt = performance.now(); }
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function renderChoose() {
+    chooserSync();
+    const has = S.pick.rxn;
+    $('lv-note').style.display = has ? 'none' : '';
+    placeBlock(has ? PTYPES.findIndex(p => p[0] === S.ptype) : -1);
+    setFold('list-fold', has && CH.showList);
+    if (has) {                          // (when nothing is selected the old contents stay while the box slides shut)
+        const key = S.ptype + '|' + S.unit + '|' + S.idx, d = rxDiff(S.rx), pt = PTYPES.find(p => p[0] === S.ptype), ul = ULEVELS[S.unit];
+        const dn = CH.done.has(doneKey(S.ptype, S.unit, S.idx)) ? ' · <span class="dn-tag">✓ YOU HAVE COMPLETED THIS ONE</span>' : '';
+        $('drawn').innerHTML = `<div class="problem${shownKey !== key ? ' fade' : ''}"><span class="plbl">${pt[1].replace(/:.*/, '')} · ${ul.replace(/, ADVANCED/, '')}${dn}</span><span class="pf" style="color:${DIFF[d]}">${eqText(S.rx, true)}</span>
+            <span class="clue">${TYPES[S.rx.t]} · balancing difficulty: <b style="color:${DIFF[d]}">${DIFF_T[d]}</b>. ${UN_NOTE[S.unit]}</span></div>`;
+        shownKey = key;
+        const pool = levPool(S.ptype, S.unit); let h = '';
+        for (const t in TYPES) { const ids = pool.filter(i => RX[i].t === t).sort((a, b) => rxDiff(RX[a]) - rxDiff(RX[b]) || a - b); if (!ids.length) continue;
+            h += `<div class="sc-grp">${TYPES[t].toUpperCase()}</div>` + ids.map(i => { const dd = CH.done.has(doneKey(S.ptype, S.unit, i)), on = i === S.idx;
+                return `<button type="button" class="sc-opt${on ? ' on' : ''}${dd ? ' done' : ''}" data-rx="${i}" aria-pressed="${on}"${dd ? ' title="You have completed this reaction at this type and level"' : ''}><span class="mf" style="color:${DIFF[rxDiff(RX[i])]}">${eqText(RX[i], true)}</span>${dd ? '<span class="dn">✓ COMPLETED</span>' : ''}</button>`; }).join(''); }
+        $('sc-list').innerHTML = h;
+        $('btn-list').innerHTML = CH.showList ? '▴ HIDE THE LIST' : `☰ SHOW ALL ${pool.length} REACTIONS`; $('btn-list').setAttribute('aria-expanded', !!CH.showList);
+    } else shownKey = null;
+    $('btn-cont1').disabled = !allPicked();
+}
+// Selecting a level starts with an easy equation to balance. Each SKIP TO ANOTHER or NEXT PROBLEM moves up one step of balancing difficulty
+// (easy → fairly easy → moderate → hard → very hard), then starts again from the easiest. Within a step the reaction is chosen at random,
+// unfinished reactions first, with no repeats until that step has been used up.
+function drawRx(pt, un, advance) {
+    const pool = levPool(pt, un), pk = pt + '|' + un, tiers = [...new Set(pool.map(i => rxDiff(RX[i])))].sort((a, b) => a - b);
+    if (CH.pool !== pk || !tiers.includes(CH.tier)) { CH.pool = pk; CH.seen = new Set(); CH.tier = tiers[0]; }
+    else if (advance) CH.tier = tiers[(tiers.indexOf(CH.tier) + 1) % tiers.length];
+    const cur = S.pick.rxn && S.ptype === pt && S.unit === un ? S.idx : -1, inTier = pool.filter(i => rxDiff(RX[i]) === CH.tier);
+    let left = inTier.filter(i => !CH.seen.has(i) && i !== cur);
+    if (!left.length) { inTier.forEach(i => CH.seen.delete(i)); left = inTier.filter(i => i !== cur); }
+    if (!left.length) left = inTier;
+    const fresh = left.filter(i => !CH.done.has(doneKey(pt, un, i))), from = fresh.length ? fresh : left, i = from[Math.random() * from.length | 0]; CH.seen.add(i); return i;
+}
+function chooseProblem(pt, un, idx, advance) {
+    CH.type = pt;
+    S.ptype = pt; S.unit = un; S.gunit = BU(); S.mmShown = false; S.pick = { type: true, rxn: true, level: true }; S.amtOK = false; S.amtTouched = false;
+    if (idx !== undefined) { if (CH.pool !== pt + '|' + un) { CH.pool = pt + '|' + un; CH.seen = new Set(); } CH.tier = rxDiff(RX[idx]); CH.seen.add(idx); }        // picked from the list: carry on from its difficulty
+    setReaction(idx === undefined ? drawRx(pt, un, advance) : idx); randomAmounts(); renderStatic(); problemChanged();
+}
 const rxnOK = rx => !isLim() || rx.r.length === 2;
 function rangeOf(i) {          // [min, max, step] of a reactant's slider
     const f = form(i), s = S.sp[i];
@@ -1110,23 +1421,7 @@ function givensHTML() {        // the problem statement in one line, shown when 
 function renderStatic() {
     const sp = S.sp, R = S.R, rev = S.ptype === 'rev', single = S.ptype === 'single', bu = BU(), has = S.pick.rxn;
     // 1. choose a problem
-    const ts = $('type-select');
-    ts.innerHTML = (S.pick.type ? '' : '<option value="" selected disabled>Select a problem type…</option>') + PTYPES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
-    if (S.pick.type) ts.value = S.ptype;
-    const rs = $('rxn-select'); let h = has ? '' : '<option value="" selected disabled>Select a reaction…</option>';
-    h += RX.map((rx, i) => `<option value="${i}">${eqText(rx, true)}</option>`).join('');
-    rs.innerHTML = h; if (has) rs.value = S.idx; rs.disabled = !S.pick.type;
-    // the visible list: one line per reaction, its text colored by how hard the equation is to balance
-    let ddH = '';
-    for (const t in TYPES) ddH += `<div class="dd-grp">${TYPES[t]}</div>` + RX.map((rx, i) => i).filter(i => RX[i].t === t).sort((a, b) => rxDiff(RX[a]) - rxDiff(RX[b]) || a - b)
-        .map(i => `<button type="button" role="option" class="dd-opt${has && i === S.idx ? ' sel' : ''}" data-v="${i}" aria-selected="${has && i === S.idx}" style="color:${DIFF[rxDiff(RX[i])]}" ${rxnOK(RX[i]) ? '' : 'disabled'}>${eqText(RX[i], true)}</button>`).join('');
-    $('rxn-list').innerHTML = ddH; $('rxn-btn').disabled = !S.pick.type;
-    $('rxn-cur').textContent = has ? eqText(S.rx, true) : 'Select a reaction…'; $('rxn-cur').style.color = has ? DIFF[rxDiff(S.rx)] : '';
-    document.querySelectorAll('#seg-unit button').forEach(b => { b.classList.toggle('on', S.pick.level && b.dataset.v === S.unit); b.disabled = !has || !qualifies(S.rx, b.dataset.v); });
-    $('mode-note').innerHTML = !has ? 'Levels 3 and 4 are offered when the reaction has a pure liquid or solid reactant (Level 3) or a dissolved reactant (Level 4).'
-        : S.pick.level ? UN_NOTE[S.unit] : (qualifies(S.rx, 'vol') ? '' : 'Level 3 needs a pure liquid or solid reactant. ') + (qualifies(S.rx, 'sol') ? '' : 'Level 4 needs a dissolved (aq) reactant.');
-    $('btn-rand-all').disabled = !S.pick.type;
-    $('btn-cont1').style.display = allPicked() ? '' : 'none';
+    renderChoose();
     $('sum1').innerHTML = allPicked() ? `${PTYPES.find(p => p[0] === S.ptype)[1].replace(/:.*/, '')} · ${eqText(S.rx, true)} · ${ULEVELS[S.unit].replace(/, ADVANCED/, '')}` : '';
     // right-hand panel
     if (!has) {
@@ -1148,7 +1443,7 @@ function renderStatic() {
     const concIn = i => `<span class="sf">of</span><input type="number" class="num-in conc" id="cc${i}" data-c="${i}" min="0.05" max="6" step="any" value="${f3(S.conc[i])}" aria-label="Molarity of ${sp[i].name}"><span class="u">M</span>`;
     const facts = i => (form(i) === 'vol' ? `<div class="fact">Given: density of ${sp[i].html} = <b>${f3(sp[i].dens)} g/${volU(sp[i])}</b></div>` : '');
     const excess = i => `<div class="amt-row info">${name(sp[i])}<div class="amt-x">In excess: more than enough to react. <button class="link-btn" data-act="given" data-v="${i}">${rev ? 'ask about this reactant instead' : 'give this reactant instead'}</button></div></div>`;
-    h = '';
+    let h = '';
     if (rev) {
         const Pr = sp[S.tp], [lo, hi] = bu === 'mol' ? [0.1, 10] : [1, 100], np = sp.length - R;
         h += `<div class="amt-row"><div class="amt-name">${lt()}${dotHTML(Pr)}<span class="nm" style="font-size:0.8rem">Product wanted:</span>${np > 1 ? `<select data-act="tp" aria-label="Product">${sp.slice(R).map((s, k) => `<option value="${R + k}" ${R + k === S.tp ? 'selected' : ''}>${s.uni} (${s.name})</option>`).join('')}</select>` : `<span>${Pr.html}</span><span class="nm">${Pr.name}</span>`}</div>
@@ -1237,12 +1532,16 @@ function labelOf(k) {          // "3.B.ii" for a step in section 3
     const G_ = groups(), gi = G_.findIndex(g => g.items.includes(k)); if (gi < 0) return '';
     const g = G_[gi]; return `3.${String.fromCharCode(65 + gi)}${g.items.length > 1 ? '.' + ROMAN[g.items.indexOf(k)] : ''}.`;
 }
+function readyToCheck(k) {             // every answer box of the step is filled in, so CHECK is the next thing to press (empty coefficient boxes count as 1)
+    const cd = document.querySelector(`#questions [data-step="${k}"]`), b = cd && cd.querySelector('.chk'); if (!b || b.disabled) return false;
+    const f = [...cd.querySelectorAll('input:not([type=range]):not([disabled]), select:not([disabled])')];
+    return k === 'bal' ? f.some(x => x.value.trim() !== '') : f.every(x => x.value.trim() !== '');
+}
 function nextStep() {
     if (S.stage === 1) {
-        if (!S.pick.type) return { key: '1a', sel: '#pk-type', text: '<b>1.A.</b> Select a problem type.' };
-        if (!S.pick.rxn) return { key: '1b', sel: '#pk-rxn', text: '<b>1.B.</b> Select a reaction, or press SELECT A RANDOM REACTION.' };
-        if (!S.pick.level) return { key: '1c', sel: '#pk-level', text: '<b>1.C.</b> Select a level of difficulty.' };
-        return { key: '1d', sel: '#btn-cont1', text: 'Your problem is chosen. Press CONTINUE to set the amounts.' };
+        if (!CH.type) return { key: '1a', sel: '#pk-law', text: '<b>1.</b> Select a problem type.' };
+        if (!allPicked()) return { key: '1b' + CH.type, sel: '.cluster.on .cl-cards', text: '<b>1.</b> Select a level for this problem type. A reaction is chosen for you.' };
+        return { key: '1d:' + S.ptype + S.unit + S.idx, sel: '#btn-cont1', text: '<b>1.</b> A reaction has been chosen. Press CONTINUE to set the amounts, or SKIP TO ANOTHER for a different one.' };
     }
     if (S.stage === 2) return S.amtTouched ? { key: '2b', sel: '#btn-cont2', text: 'When the amounts are set, press CONTINUE to solve the problem.' }
         : { key: '2a', sel: '#amounts', text: S.ptype === 'rev' ? '<b>2.</b> Set how much product you want, or press GENERATE RANDOM AMOUNTS.' : '<b>2.</b> Set the amounts with the sliders, or press GENERATE RANDOM AMOUNTS.' };
@@ -1252,13 +1551,34 @@ function nextStep() {
     if (k === 'run') return { key: 'run', sel: '#btn-play, #questions [data-act="play"]', text: `<b>${labelOf('run')}</b> Run the reaction ▶ to check your prediction. (Click here or press ▶.)`, play: true };
     if (k) {
         if (Q.hold === k) return { key: 'next-' + k, sel: '#questions [data-act="next"]', text: qOf(k).st === 'revealed' ? 'Study the worked solution, then press CONTINUE.' : '✓ Correct. Press CONTINUE to go on to the next step.' };
+        if (readyToCheck(k)) return { key: 'chk-' + k, sel: `#questions [data-step="${k}"] .chk`, text: `<b>${labelOf(k)}</b> Press CHECK to see whether your answer is right.` };
         return { key: k, sel: `#questions [data-step="${k}"]`, text: `<b>${labelOf(k)}</b> ${ITEM_T[k]()}.` };
     }
     const noEx = S.mode === 'complete' && S.R === 1;        // a single reactant that reacts completely leaves nothing over
     for (const [id, text] of EXPLORE) if (!S.used.has(id) && !(noEx && /-ex$/.test(id))) return { key: id, sel: '#' + id, text };
-    return { key: 'new', sel: '#btn-new', text: 'Problem complete. Start a new problem.' };
+    return { key: 'new', sel: '#btn-new', text: 'Problem complete. Press NEXT PROBLEM, or choose another level.' };
 }
-let lastGuide = null, guideNow = null;
+let lastGuide = null, guideNow = null, scrollJob = 0;
+// Scroll slowly until `el` sits just above the bottom edge of the view (the steps panel, or the whole page on a narrow screen).
+function slowReveal(el, delay) {
+    const job = ++scrollJob, DUR = 1700, M = 24;
+    setTimeout(() => {
+        if (job !== scrollJob || !el.isConnected) return;
+        const ls = $('lscroll'), inPanel = ls.contains(el) && ls.scrollHeight > ls.clientHeight + 2 && getComputedStyle(ls).overflowY !== 'visible', sc = inPanel ? ls : (document.scrollingElement || document.documentElement);
+        const target = () => { const r = el.getBoundingClientRect(), vb = inPanel ? ls.getBoundingClientRect().bottom : window.innerHeight, vt = inPanel ? ls.getBoundingClientRect().top : 0;
+            return r.bottom > vb - M ? sc.scrollTop + r.bottom - (vb - M) : r.top < vt + M ? sc.scrollTop - (vt + M - r.top) : null; };
+        const first = target(); if (first === null) return;
+        if (REDUCED) { sc.scrollTop = first; return; }
+        const start = sc.scrollTop, t0 = performance.now();
+        const step = now => {
+            if (job !== scrollJob || !el.isConnected) return;
+            const t = Math.min(1, Math.max(0, (now - t0) / DUR)), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, w = target();
+            if (w !== null) sc.scrollTop = start + (w - start) * e; else if (t > 0.5) return;
+            if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+    }, delay);
+}
 function applyGuide(scroll) {
     document.querySelectorAll('.guide').forEach(e => e.classList.remove('guide'));
     const n = nextStep(), els = n.sel ? [...document.querySelectorAll(n.sel)] : []; guideNow = n;
@@ -1266,6 +1586,7 @@ function applyGuide(scroll) {
     $('next-text').innerHTML = n.text; $('next-bar').classList.toggle('playable', !!n.play);
     if (scroll && els.length && n.key !== lastGuide) {
         const el = els[els.length - 1];
+        if (/btn-cont1|btn-cont2|act="next"/.test(n.sel)) { slowReveal(el, performance.now() - foldAt < 200 ? 650 : 820); lastGuide = n.key; return; }
         setTimeout(() => {         // wait for the sections to finish opening and closing
             if (!document.body.contains(el)) return;
             el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -1427,7 +1748,7 @@ function balCard(rn) {
     const term = (s, i) => `<span class="bal-t"><input class="coef-in" data-bi="${i}" type="text" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(open ? (b.vals[i] ?? '') : s.coef)}" ${open ? '' : 'disabled'} aria-label="Coefficient of ${s.name}"><span>${s.html}</span></span>`;
     return `<div class="q-card ${cardCls(b)}" data-step="bal">${head(rn, '<b>Balance the equation.</b> Type the smallest whole-number coefficients. An empty box counts as 1.')}
         <div class="bal-eq">${sp.slice(0, S.R).map(term).join('<span class="op">+</span>')}<span class="op">→</span>${sp.slice(S.R).map((s, k) => term(s, S.R + k)).join('<span class="op">+</span>')}</div>
-        ${open ? '<div class="q-in"><button class="cp-btn b-blue" data-act="bal-check">CHECK</button></div>' : ''}${fbHTML(b)}<div id="bal-atoms">${open && (b.atoms || b.hints >= 3) ? atomTable() : ''}</div>${helpHTML('bal')}</div>`;
+        ${open ? '<div class="q-in"><button class="cp-btn b-blue chk" data-act="bal-check">CHECK</button></div>' : ''}${fbHTML(b)}<div id="bal-atoms">${open && (b.atoms || b.hints >= 3) ? atomTable() : ''}</div>${helpHTML('bal')}</div>`;
 }
 function checkBal() {
     const b = S.bal, c = balVals(); if (b.st !== 'open') return;
@@ -1460,7 +1781,7 @@ function cpCard(k, rn) {
     const q = Q[k], F = cpFields(k), open = q.st === 'open';
     return `<div class="q-card ${cardCls(q)}" data-step="${k}">${head(rn, CALC_HEAD)}${remind(k)}
         ${F.map((f, i) => `<div class="q-in"><span class="cp-lab">${f.lab}</span><input class="num-in" data-cp="${k}" data-i="${i}" type="text" inputmode="decimal" autocomplete="off" placeholder="?" value="${esc(q.vals[i] ?? '')}" ${open ? '' : 'disabled'} aria-label="${f.lab.replace(/<[^>]+>/g, '')}"><span class="u">${f.u}</span>${q.ok[i] === true ? '<span class="ok">✓</span>' : q.ok[i] === false ? '<span class="no">✗</span>' : ''}</div>`).join('')}
-        ${open ? `<div class="q-in"><button class="cp-btn b-blue" data-act="cp-check" data-k="${k}">CHECK</button><span class="sf">3 significant figures</span></div>` : ''}${fbHTML(q)}${helpHTML(k)}</div>`;
+        ${open ? `<div class="q-in"><button class="cp-btn b-blue chk" data-act="cp-check" data-k="${k}">CHECK</button><span class="sf">3 significant figures</span></div>` : ''}${fbHTML(q)}${helpHTML(k)}</div>`;
 }
 function checkCP(k) {
     const q = Q[k], F = cpFields(k); if (q.st !== 'open') return; q.tries++;
@@ -1651,7 +1972,7 @@ function lrCard(rn) {
     const opt = (v, label) => `<button class="opt ${q.sel === v ? 'sel' : ''} ${dis && S.lr === v ? 'ans' : ''}" data-act="lr-opt" data-v="${v}" ${dis ? 'disabled' : ''}>${label}</button>`;
     return `<div class="q-card ${cardCls(q)}" data-step="lr">${head(rn, 'Which reactant is the <b>limiting reagent</b>? Based on your calculations above, determine which reactant will be used up first.')}${remind('lr')}
         <div class="q-opts">${sp.map((s, i) => opt(i, dotHTML(s) + `<span>${s.html}</span>`)).join('')}${opt(-1, 'There is no limiting reagent.')}</div>
-        ${dis ? '' : `<div class="q-in"><button class="cp-btn b-blue" data-act="lr-check" ${q.sel === null ? 'disabled' : ''}>CHECK</button></div>`}${fbHTML(q)}${helpHTML('lr')}</div>`;
+        ${dis ? '' : `<div class="q-in"><button class="cp-btn b-blue chk" data-act="lr-check" ${q.sel === null ? 'disabled' : ''}>CHECK</button></div>`}${fbHTML(q)}${helpHTML('lr')}</div>`;
 }
 // What a step needs from earlier in the problem, repeated so nobody has to scroll back.
 function remind(k) {
@@ -1679,7 +2000,7 @@ function tyCard(rn) {
     else ask = `How many ${word} of ${Pr.html} can form from <b>${amtOf(limIdx(), S.amt[limIdx()])}</b>?`;
     return `<div class="q-card ${cardCls(q)}" data-step="ty">${head(rn, CALC_HEAD)}${remind('ty')}
         <div class="q-in"><span class="cp-lab">${ask}</span>${numIn('in-ty', q, dis, 'Your answer')}<span class="u">${unit}</span></div>
-        ${dis ? '' : `<div class="q-in"><button class="cp-btn b-blue" data-act="ty-check">CHECK</button><span class="sf">3 significant figures</span></div>`}${fbHTML(q)}${helpHTML('ty')}</div>`;
+        ${dis ? '' : `<div class="q-in"><button class="cp-btn b-blue chk" data-act="ty-check">CHECK</button><span class="sf">3 significant figures</span></div>`}${fbHTML(q)}${helpHTML('ty')}</div>`;
 }
 function exCard(rn) {
     const q = Q.ex, sp = S.sp, e = exIdx(), E = sp[e], dis = q.st !== 'open';
@@ -1687,14 +2008,14 @@ function exCard(rn) {
         : `<b>PERFORM CALCULATION:</b> In section B you calculated how much ${E.html} reacts with all of the ${sp[S.lr].html}. Subtract that from the starting amount of ${E.html} to find what is left over.`;
     return `<div class="q-card ${cardCls(q)}" data-step="ex">${head(rn, intro)}${remind('ex')}
         <div class="q-in"><span class="cp-lab">${E.html}${form(e) === 'sol' ? ' solution' : ''} <b>left over</b> (unreacted) when the reaction is complete</span>${numIn('in-ex', q, dis, 'Amount left over')}<span class="u">${aLab(e)}</span></div>
-        ${dis ? '' : `<div class="q-in"><button class="cp-btn b-blue" data-act="ex-check">CHECK</button><span class="sf">round after subtracting</span></div>`}${fbHTML(q)}${helpHTML('ex')}</div>`;
+        ${dis ? '' : `<div class="q-in"><button class="cp-btn b-blue chk" data-act="ex-check">CHECK</button><span class="sf">round after subtracting</span></div>`}${fbHTML(q)}${helpHTML('ex')}</div>`;
 }
 function pyCard(rn) {
     const q = Q.py, Pr = S.sp[S.tp], bu = BU(), dis = q.st !== 'open';
     return `<div class="q-card ${cardCls(q)}" data-step="py">${head(rn, 'The reaction stopped before the limiting reagent was used up.')}
         <div class="given">Actual yield: <b>${actualStr()} ${bu} ${Pr.html}</b></div>${remind('py')}
         <div class="q-title"><span>What is the <b>percent yield</b>?</span></div>
-        <div class="q-in">${numIn('in-py', q, dis, 'Percent yield')}<span class="u">%</span>${dis ? '' : `<button class="cp-btn b-blue" data-act="py-check">CHECK</button>`}<span class="sf">3 significant figures</span></div>${fbHTML(q)}${helpHTML('py')}</div>`;
+        <div class="q-in">${numIn('in-py', q, dis, 'Percent yield')}<span class="u">%</span>${dis ? '' : `<button class="cp-btn b-blue chk" data-act="py-check">CHECK</button>`}<span class="sf">3 significant figures</span></div>${fbHTML(q)}${helpHTML('py')}</div>`;
 }
 function runCard(rn) {
     const going = S.phase === 'running' || S.phase === 'paused';
@@ -1801,8 +2122,10 @@ function renderQuestions() {
         }).join('');
     });
     const fin = S.stage === 3 && cur === null && S.phase === 'done';
+    if (fin) { const dk = doneKey(S.ptype, S.unit, S.idx), cr = seq().filter(k => k !== 'run').every(k => qOf(k).st === 'correct') ? 1 : 0.5;
+        if (!CH.done.has(dk) || (CH.mastery.get(dk) || 0) < cr) { CH.done.add(dk); CH.mastery.set(dk, Math.max(cr, CH.mastery.get(dk) || 0)); chooserSync(); } }
     $('end-card').innerHTML = fin ? `<div class="q-card right"><div class="q-title"><span><b>✓ Problem complete.</b> Use the highlight buttons on the right to explore the result, or start another problem.</span></div>
-        <div class="q-in"><button class="cp-btn b-blue" id="btn-new" data-act="new-same">🎲 NEW RANDOM PROBLEM (same type and level)</button><button class="cp-btn b-gray" data-act="new-choose">CHOOSE A DIFFERENT PROBLEM</button></div></div>` : '';
+        <div class="q-in"><button class="cp-btn b-blue" id="btn-new" data-act="new-same">NEXT PROBLEM →</button><button class="cp-btn b-gray" data-act="new-choose">CHOOSE ANOTHER LEVEL</button></div></div>` : '';
     if (cur !== lastCur) { const c = cur && box.querySelector(`[data-step="${cur}"]`); if (c) c.classList.add('enter'); lastCur = cur; }
 }
 // Shrink a wide dimensional-analysis table so every conversion factor stays in view.
@@ -1933,7 +2256,7 @@ function goStage(n, slow) {        // fold one section away and open another
 }
 // Back to the very first prompt, as if the page had just been opened (the session score is kept).
 function startOver() {
-    S.pick = { type: false, rxn: false, level: false }; S.stage = 1; S.amtOK = false; S.amtTouched = false;
+    S.pick = { type: false, rxn: false, level: false }; CH.showList = false; CH.type = null; CH.pool = ''; CH.seen = new Set(); S.stage = 1; S.amtOK = false; S.amtTouched = false;
     S.ptype = 'lim'; S.unit = 'mol'; S.gunit = 'mol'; S.lock = true; S.speedIdx = 0; S.mmShown = false;
     setReaction(2); S.amt = [3, 2]; S.conc = [0.5, 0.5]; S.target = 2; grpKey = '';
     renderStatic(); problemChanged(); lastGuide = null; applyGuide(false);
@@ -1986,48 +2309,15 @@ function fit(canvas, store) {
 function init() {
     // ── 1. choose a problem ──
     const afterPick = () => { renderStatic(); problemChanged(); };          // the section stays open until CONTINUE is pressed
-    $('type-select').addEventListener('change', e => {
-        const was = allPicked(); S.ptype = e.target.value; S.pick.type = true; S.amtOK = false; S.amtTouched = false;
-        if (S.pick.rxn && !rxnOK(S.rx)) { S.pick.rxn = false; S.pick.level = false; }       // that reaction does not fit this type
-        if (S.pick.rxn) randomAmounts();
-        afterPick(was);
+    $('law-grid').addEventListener('click', e => {
+        const th = e.target.closest('.cl-h'); if (th) { const pt = th.dataset.type; if (CH.type === pt) return; CH.type = pt; CH.showList = false;
+            if (S.pick.rxn) { S.pick = { type: false, rxn: false, level: false }; S.amtOK = false; S.amtTouched = false; renderStatic(); problemChanged(); } else { renderChoose(); applyGuide(true); }
+            setTimeout(() => { const cl = th.closest('.cluster'); if (cl.isConnected) slowReveal(cl, 0); }, 120); return; }
+        const cd = e.target.closest('.law-card'); if (cd) { if (!(S.pick.rxn && S.ptype === cd.dataset.pt && S.unit === cd.dataset.un)) { CH.showList = false; chooseProblem(cd.dataset.pt, cd.dataset.un); } return; }
+        const o = e.target.closest('[data-rx]'); if (o) chooseProblem(S.ptype, S.unit, +o.dataset.rx);
     });
-    const ddOpen = on => {
-        const l = $('rxn-list'); l.hidden = !on; $('rxn-btn').setAttribute('aria-expanded', on);
-        if (on) { const t = l.querySelector('.dd-opt.sel') || l.querySelector('.dd-opt:not(:disabled)'); if (t) { t.focus({ preventScroll: true }); l.scrollTop = Math.max(0, t.offsetTop - l.clientHeight / 2); } }
-    };
-    $('rxn-btn').addEventListener('click', () => ddOpen($('rxn-list').hidden));
-    $('rxn-list').addEventListener('click', e => {
-        const b = e.target.closest('.dd-opt'); if (!b || b.disabled) return;
-        const rs = $('rxn-select'); rs.value = b.dataset.v; ddOpen(false); rs.dispatchEvent(new Event('change')); $('rxn-btn').focus({ preventScroll: true });
-    });
-    $('rxn-dd').addEventListener('keydown', e => {
-        const l = $('rxn-list');
-        if (e.key === 'Escape' && !l.hidden) { e.stopPropagation(); ddOpen(false); $('rxn-btn').focus(); }
-        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-            e.preventDefault(); if (l.hidden) return ddOpen(true);
-            const o = [...l.querySelectorAll('.dd-opt:not(:disabled)')], n = o[Math.max(0, Math.min(o.length - 1, o.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)))]; if (n) n.focus();
-        }
-    });
-    document.addEventListener('pointerdown', e => { if (!$('rxn-list').hidden && !e.target.closest('#rxn-dd')) ddOpen(false); });
-    $('rxn-select').addEventListener('change', e => {
-        const was = allPicked(); S.pick.rxn = true; S.amtOK = false; S.amtTouched = false;
-        setReaction(+e.target.value);
-        if (!qualifies(S.rx, S.unit)) { S.pick.level = false; S.unit = 'mol'; S.gunit = 'mol'; }   // that level does not fit this reaction
-        randomAmounts(); afterPick(was);
-    });
-    $('seg-unit').addEventListener('click', e => {
-        const b = e.target.closest('button'); if (!b || b.disabled) return;
-        const was = allPicked(); S.unit = b.dataset.v; S.gunit = BU(); S.mmShown = false; S.pick.level = true; S.amtOK = false; S.amtTouched = false;
-        randomAmounts(); afterPick(was);
-    });
-    $('btn-rand-all').addEventListener('click', () => {
-        if (!S.pick.type) return;
-        S.pick.rxn = true; S.amtOK = false; S.amtTouched = false;
-        setReaction(randomReaction());
-        if (!qualifies(S.rx, S.unit)) { S.pick.level = false; S.unit = 'mol'; S.gunit = 'mol'; }
-        randomAmounts(); renderStatic(); problemChanged();
-    });
+    $('btn-skip1').addEventListener('click', () => { if (S.pick.rxn) chooseProblem(S.ptype, S.unit, undefined, true); });
+    $('btn-list').addEventListener('click', () => { CH.showList = !CH.showList; renderChoose(); if (CH.showList) slowReveal($('btn-list'), 600); });
     $('btn-restart').addEventListener('click', startOver);
     $('btn-cont1').addEventListener('click', () => goStage(2));
     $('btn-cont2').addEventListener('click', () => goStage(3));
@@ -2083,7 +2373,7 @@ function init() {
         else if (a === 'next') { Q.hold = null; renderQA(true); }
         else if (a === 'play') play();
         else if (a === 'peek') { Q.peek = Q.peek === b.dataset.g ? null : b.dataset.g; renderQA(); }
-        else if (a === 'new-same') { setReaction(randomReaction()); randomAmounts(); S.amtOK = true; S.amtTouched = true; renderStatic(); problemChanged(); $('lscroll').scrollTo({ top: 0, behavior: 'smooth' }); }
+        else if (a === 'new-same') { setReaction(drawRx(S.ptype, S.unit, true)); randomAmounts(); S.amtOK = true; S.amtTouched = true; renderStatic(); problemChanged(); $('lscroll').scrollTo({ top: 0, behavior: 'smooth' }); }
         else if (a === 'new-choose') goStage(1);
     });
     $('questions').addEventListener('input', e => {
@@ -2091,6 +2381,7 @@ function init() {
         if (t.id === 'in-ty') Q.ty.val = t.value; else if (t.id === 'in-ex') Q.ex.val = t.value; else if (t.id === 'in-py') Q.py.val = t.value;
         else if (t.dataset.cp) Q[t.dataset.cp].vals[+t.dataset.i] = t.value;
         else if (t.dataset.bi !== undefined) { S.bal.vals[+t.dataset.bi] = t.value; if (S.bal.atoms || S.bal.hints >= 3) $('bal-atoms').innerHTML = atomTable(); }
+        applyGuide(false);
     });
     $('questions').addEventListener('keydown', e => {
         const t = e.target; if (e.key !== 'Enter') return;
@@ -2144,6 +2435,99 @@ function init() {
     requestAnimationFrame(frame);
 }
 init();
+
+// ───────────────────────── Light mode, as in the Lewis Dot Structure Builder ─────────────────────────
+// The page is drawn inverted in light mode; emoji are wrapped so they are inverted back and keep their own colors.
+const EMO_RE = /(\p{Emoji_Presentation}|\p{Extended_Pictographic}️)/u;
+function wrapEmoji(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (EMO_RE.test(n.nodeValue) && n.parentElement && !n.parentElement.closest('.emo, script, style, select, option, textarea, svg') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+    const list = []; while (w.nextNode()) list.push(w.currentNode);
+    for (const t of list) {
+        const frag = document.createDocumentFragment();
+        for (const part of t.nodeValue.split(new RegExp(EMO_RE.source, 'gu'))) { if (!part) continue; if (EMO_RE.test(part)) { const s = document.createElement('span'); s.className = 'emo'; s.textContent = part; frag.appendChild(s); } else frag.appendChild(document.createTextNode(part)); }
+        t.replaceWith(frag);
+    }
+}
+let emoQueued = false;
+new MutationObserver(() => { if (emoQueued) return; emoQueued = true; requestAnimationFrame(() => { emoQueued = false; wrapEmoji(document.body); }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+wrapEmoji(document.body);
+function setTheme(light) {
+    document.documentElement.classList.toggle('light', light);
+    const b = $('btn-theme'); b.innerHTML = light ? '<span class="emo">🌙</span> DARK MODE' : '<span class="emo">☀️</span> LIGHT MODE'; b.setAttribute('aria-pressed', light); b.title = light ? 'Switch to the dark color scheme' : 'Switch to the light color scheme';
+}
+// Light mode turns every color upside down in lightness, which makes bright oranges and yellows come out brown. Warm colors drawn on the
+// canvases and set in style attributes are swapped for ones that come out as a clear orange instead (the stylesheet has matching rules).
+const HR = [[-0.574, 1.43, 0.144], [0.426, 0.43, 0.144], [0.426, 1.43, -0.856]], warmCache = new Map();
+function paleSource(c) {                           // canvases: pale tinted colors (ice) keep their look instead of turning dark
+    const m = /^#([0-9a-f]{6})$/i.exec(typeof c === 'string' ? c.trim() : '') || /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(typeof c === 'string' ? c.trim() : '');
+    if (!m) return warmSource(c);
+    const rgb = m.length === 2 ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255) : [m[1], m[2], m[3]].map(x => +x / 255), a = m.length === 2 ? null : m[4] ?? null;
+    const mx = Math.max(...rgb), mn = Math.min(...rgb), l = (mx + mn) / 2, s = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)), h = mx === mn ? 0 : mx === rgb[0] ? 60 * (((rgb[1] - rgb[2]) / (mx - mn) + 6) % 6) : mx === rgb[1] ? 60 * ((rgb[2] - rgb[0]) / (mx - mn) + 2) : 60 * ((rgb[0] - rgb[1]) / (mx - mn) + 4);
+    if (!(a !== null && +a < 1 && l >= 0.7 && s >= 0.3 && h >= 170 && h <= 230)) return warmSource(c);        // (only see-through tints, as the ice is drawn; solid pale text stays as it is)
+    const src = HR.map(row => Math.round(255 * Math.min(1, Math.max(0, 1 - (row[0] * rgb[0] + row[1] * rgb[1] + row[2] * rgb[2])))));
+    return a !== null ? `rgba(${src.join(',')},${a})` : `rgb(${src.join(',')})`;
+}
+function warmSource(c) {
+    if (typeof c !== 'string') return c;
+    let v = warmCache.get(c); if (v !== undefined) return v;
+    v = c; let rgb = null, a = null, m;
+    if ((m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c.trim()))) { let h = m[1]; if (h.length === 3) h = h.replace(/./g, x => x + x); rgb = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255); }
+    else if ((m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(c.trim()))) { rgb = [m[1], m[2], m[3]].map(x => +x / 255); a = m[4] ?? null; }
+    if (rgb) {
+        const mx = Math.max(...rgb), mn = Math.min(...rgb), l = (mx + mn) / 2, d = mx - mn, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+        let h = 0; if (d) h = mx === rgb[0] ? ((rgb[1] - rgb[2]) / d + 6) % 6 : mx === rgb[1] ? (rgb[2] - rgb[0]) / d + 2 : (rgb[0] - rgb[1]) / d + 4; h *= 60;
+        if (h >= 15 && h <= 65 && s >= 0.35 && l >= 0.4) {
+            const H2 = Math.min(Math.max(h, 20), 36), L2 = Math.min(Math.max(l, 0.45), 0.55), S2 = Math.max(s, 0.9), C = (1 - Math.abs(2 * L2 - 1)) * S2, X = C * (1 - Math.abs((H2 / 60) % 2 - 1)), m0 = L2 - C / 2;
+            const t = H2 < 60 ? [C, X, 0] : [X, C, 0], dsp = t.map(x => x + m0);
+            const src = HR.map(row => Math.round(255 * Math.min(1, Math.max(0, 1 - (row[0] * dsp[0] + row[1] * dsp[1] + row[2] * dsp[2])))));
+            v = a !== null ? `rgba(${src.join(',')},${a})` : `rgb(${src.join(',')})`;
+        }
+    }
+    warmCache.set(c, v); return v;
+}
+const isLight = () => document.documentElement.classList.contains('light');
+for (const P of ['fillStyle', 'strokeStyle', 'shadowColor']) {
+    const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, P);
+    Object.defineProperty(CanvasRenderingContext2D.prototype, P, { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, isLight() && !window.RAW_PAINT ? paleSource(v) : v); } });
+}
+{ const ac = CanvasGradient.prototype.addColorStop; CanvasGradient.prototype.addColorStop = function (o, c) { return ac.call(this, o, isLight() && !window.RAW_PAINT ? paleSource(c) : c); }; }
+const WARM_PROPS = ['color', 'background', 'background-color', 'border-color', 'border-left-color', 'border-bottom-color', '--c'];
+// Balancing difficulty in light mode: hard shows as light red and very hard as dark red (the values here are what produces those colors through the inversion).
+const DIFF_LIGHT = { 'rgb(251,146,60)': '#e05c5c', '#fb923c': '#e05c5c', 'rgb(248,113,113)': '#ff9e9e', '#f87171': '#ff9e9e' };
+function warmStyles(root) {                         // style attributes written by the scripts
+    const els = root.querySelectorAll ? [...(root.matches && root.matches('[style]') ? [root] : []), ...root.querySelectorAll('[style]')] : [];
+    for (const el of els) {
+        if (isLight()) {
+            if (el.dataset.dk !== undefined && el.getAttribute('style') === el.dataset.lt) continue;
+            const orig = el.getAttribute('style'); let changed = false;
+            for (const p of WARM_PROPS) { const v = el.style.getPropertyValue(p); if (!v) continue; const nv = v.replace(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\([^)]*\)/gi, x => DIFF_LIGHT[x.replace(/\s/g, '').toLowerCase()] || warmSource(x)); if (nv !== v) { el.style.setProperty(p, nv); changed = true; } }
+            if (changed) { el.dataset.dk = orig; el.dataset.lt = el.getAttribute('style'); }
+        } else if (el.dataset.dk !== undefined) { if (el.getAttribute('style') === el.dataset.lt) el.setAttribute('style', el.dataset.dk); delete el.dataset.dk; delete el.dataset.lt; }
+    }
+}
+new MutationObserver(ms => { if (!isLight()) return; for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) warmStyles(n); }).observe(document.body, { childList: true, subtree: true });
+{ const st = setTheme; setTheme = light => { st(light); if (typeof sprites !== 'undefined') sprites.clear(); warmStyles(document.body); window.dispatchEvent(new Event('resize')); if (typeof gDirty !== 'undefined') gDirty = true; }; }
+// In light mode the page is drawn through an inverting filter, which cannot show yellow. The yellow glow around the button to press next is
+// drawn on a layer outside the page instead, and kept lined up with the button.
+const glowBox = document.createElement('div'); glowBox.id = 'guide-glow'; glowBox.setAttribute('aria-hidden', 'true'); document.body.appendChild(glowBox);
+{ const st = document.createElement('style'); st.textContent = `#guide-glow .gg { position: fixed; pointer-events: none; z-index: 40; outline: 3px solid #fde047; outline-offset: 2px; animation: gg-pulse 1.4s ease-out infinite; }
+@keyframes gg-pulse { 0% { box-shadow: 0 0 12px 4px rgba(253,224,71,0.95), 0 0 0 0 rgba(253,224,71,0.8); } 70% { box-shadow: 0 0 26px 10px rgba(253,224,71,0.85), 0 0 0 18px rgba(253,224,71,0); } 100% { box-shadow: 0 0 12px 4px rgba(253,224,71,0.95), 0 0 0 0 rgba(253,224,71,0); } }
+@media (prefers-reduced-motion: reduce) { #guide-glow .gg { animation: none; box-shadow: 0 0 14px 4px rgba(253,224,71,0.85); } }`; document.head.appendChild(st); }
+const GLOW_SEL = '.chk.guide, #btn-cont1.guide, #btn-cont2.guide, .cont.guide, [data-act="next"].guide, #btn-play.guide, .run-btn.guide, #btn-check2.go';
+function glowFrame() {
+    const els = isLight() && !document.querySelector('.modal.open') ? [...document.querySelectorAll(GLOW_SEL)] : [];
+    while (glowBox.children.length < els.length) { const g = document.createElement('i'); g.className = 'gg'; glowBox.appendChild(g); }
+    [...glowBox.children].forEach((g, i) => {
+        const el = els[i]; let r = el && el.getBoundingClientRect(), vis = !!r && r.width > 0 && r.height > 0;
+        for (let p = el && el.parentElement; vis && p && p !== document.body; p = p.parentElement) { const ov = getComputedStyle(p).overflowY; if (ov === 'auto' || ov === 'scroll' || ov === 'hidden') { const b = p.getBoundingClientRect(); if (r.bottom < b.top + 4 || r.top > b.bottom - 4) vis = false; } }
+        if (!vis) { g.style.display = 'none'; return; }
+        Object.assign(g.style, { display: '', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: getComputedStyle(el).borderRadius });
+    });
+    requestAnimationFrame(glowFrame);
+}
+requestAnimationFrame(glowFrame);
+$('btn-theme').addEventListener('click', () => setTheme(!document.documentElement.classList.contains('light')));
+setTheme(false);                                    // the simulator always opens in dark mode; LIGHT MODE switches for this visit
 </script>
 </body>
 </html>
